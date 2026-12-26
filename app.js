@@ -26,7 +26,7 @@ function save() {
   catch { say('保存できませんでした。メモをコピーして控えてください。'); }
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const lineEl = l => { const p = el('p', 'ln'); p.append(el('time', '', clock(l.at)), el('span', '', l.s)); return p; };
+const lineEl = l => { const p = el('p', 'ln'); const s = el('span'); s.append(el('u', '', l.s)); p.append(el('time', '', clock(l.at)), s); return p; };
 const noteEl = n => { const p = el('p', 'nt'); p.append(el('span', '', n.s || MARK), el('time', '', clock(n.at))); return p; };
 
 /* ---- 聞いている画面：話とメモを時刻順に挟む ---- */
@@ -50,8 +50,9 @@ function append(id, s, at) {
   s = s.trim(); const t = talk(id);
   if (!s || !t) return;
   const l = { at, s }; t.lines.push(l); t.lines.sort((a, b) => a.at - b.at); save();
-  if (id !== state.current) return;
+  if (id !== state.current) return l;
   insert(flowLine(l), at); flush();
+  return l;
 }
 // 返信のメモは相手の話の時刻、ふつうのメモは書き始めた時刻に入れる
 const placeOf = (t, n) => t.lines.some(l => l.at === n.to) ? n.to : n.at;
@@ -75,7 +76,7 @@ function setReply(l) {
 }
 $('noReply').onclick = () => { setReply(null); $('note').focus(); };
 function flowLine(l) {
-  const p = lineEl(l), b = el('button', 'reply', 'ここにメモ'); b.type = 'button';
+  const p = lineEl(l), b = el('button', 'reply', 'ここにメモ'); b.type = 'button'; p.line = l;
   b.onclick = () => { setReply(l); $('note').focus(); }; p.append(b); return p;
 }
 let speaking = false; // いま話の途中か
@@ -229,6 +230,7 @@ function heard() {
 const offerPc = () => { $('usePc').hidden = !canPc || !!sound; };
 function quiet() {
   const gap = Date.now() - lastHeard;
+  if (gap > 7000 && loudAt > lastHeard + 4000) return say('声は届いています。文字起こしをつなぎ直しています。');
   if (gap > 10000) offerPc();
   if (gap < 40000) return;
   $('status').classList.add('warn'); say('40秒以上、話が届いていません。'); offerPc();
@@ -240,40 +242,89 @@ async function pickSound() {
   if (track) track.onended = () => { if (sound === track) stop('説明会の音が止まったので、録音を止めました。'); };
   return track;
 }
+const bare = s => s.replace(/\s/g, '');
 function listen(id) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const r = new SR(); let pending = '', began = 0; // began：その文が話され始めた時刻
+  const r = new SR(), seen = new Set(); // seen：もう残した文の番号
+  let pending = '', began = 0, over = false, closing = 0, heardAt = Date.now(), changedAt = heardAt; // began：その文が話され始めた時刻
   r.lang = 'ja-JP'; r.interimResults = true;
   r.continuous = !/Android/i.test(navigator.userAgent); // Androidのつなぎっぱなしは同じ文が重なるため、1文ごとに聞き直す
+  let grown = [], rescued = []; // grown：文が何文字まで伸びたのがいつか。rescued：確定前に消えたので残した行
+  // Chromeは何文もまとめて1つで返す。区切りの空白で分け、それぞれが話された時刻を付ける
+  function addLines(text) {
+    const parts = [];
+    for (const w of text.trim().split(/\s+/).filter(Boolean)) { if (parts.length && parts.at(-1).length < 6) parts[parts.length - 1] += w; else parts.push(w); }
+    let n = 0;
+    return parts.map(w => { const at = grown.find(g => g.n > n)?.t || began || Date.now(); n += w.length; return append(id, w, at); });
+  }
+  function settle(text) {
+    const lost = rescued.filter(l => l && bare(text).includes(bare(l.s).slice(0, 5))); rescued = [];
+    if (lost.length) { const k = talk(id); k.lines = k.lines.filter(l => !lost.includes(l)); if (id === state.current) for (const n of [...$('flow').querySelectorAll('.ln')]) if (lost.some(l => n.line === l)) n.remove(); }
+    addLines(text); grown = []; began = Date.now();
+  }
   r.onresult = e => {
-    pending = ''; began ||= Date.now();
-    for (let i = e.resultIndex; i < e.results.length; i++) {
+    if (over) return;
+    // 確定前の文は同時にいくつもある。変わった所だけ見ると前の文が落ちるので、毎回ぜんぶ見る
+    let p = '', fixed = false; const t = Date.now(); began ||= t;
+    for (let i = 0; i < e.results.length; i++) {
       const s = e.results[i][0].transcript;
-      if (e.results[i].isFinal) { append(id, s, began); began = Date.now(); } else pending += s;
+      if (!e.results[i].isFinal) p += s;
+      else if (!seen.has(i)) { seen.add(i); fixed = true; settle(s); }
     }
-    if (!pending) began = 0;
+    // 雑音や声の重なりで、確定しないまま文が取り消されることがある。長い文が急に消えたら残しておく
+    if (!fixed && bare(pending).length >= 5 && bare(p).length < bare(pending).length / 3) { rescued.push(...addLines(pending)); grown = []; began = t; }
+    if (bare(p).length > (grown.at(-1)?.n || 0)) grown.push({ n: bare(p).length, t });
+    heardAt = t; if (p !== pending) changedAt = t;
+    pending = p; if (!p) { began = 0; grown = []; }
     heard(); fails = 0; if (rec === r) showInterim(pending, began);
   };
   r.onerror = e => {
     if (rec !== r) return;
     if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(e.error)) {
-      stop(e.error === 'audio-capture' ? 'マイクが見つかりません。' : e.error === 'language-not-supported' ? 'このブラウザは日本語の文字起こしに対応していません。' : 'マイクが使えません。ブラウザの設定でマイクを許可してください。');
+      stop(e.error === 'audio-capture' ? 'マイクが見つかりません。' : e.error === 'language-not-supported' ? 'このブラウザは日本語の文字起こしに対応していません。' : NO_MIC);
     } else if (e.error === 'network' && ++fails >= 5) stop('文字起こしにつながりません。Chromeで開いているか、通信が切れていないかを確かめてください。');
   };
-  r.onend = () => {
-    append(id, pending, began || Date.now()); pending = '';
+  function finish() { // 言いかけの文も残してから、すぐ聞き直す
+    if (over) return;
+    over = true; clearInterval(guard);
+    addLines(pending); pending = '';
     if (rec !== r) return;
     showInterim('');
-    if (wanted) setTimeout(() => { if (wanted && rec === r) listen(id); }, 200 + fails * 500);
-  };
+    if (wanted) setTimeout(() => { if (wanted && rec === r) listen(id); }, fails * 500);
+  }
+  r.onend = finish;
+  // Chromeの文字起こしは、終わりを知らせずに黙ることがある。声がしているのに文字が来なければ区切って聞き直す
+  const guard = setInterval(() => {
+    const t = Date.now();
+    if (closing) { if (t - closing > 2000) { try { r.abort(); } catch { /* もう止まっている */ } finish(); } return; }
+    const stuck = pending ? t - changedAt > 3000 : t - heardAt > (loudAt > heardAt + 1500 ? 6000 : 30000);
+    if (stuck) { closing = t; try { r.stop(); } catch { finish(); } }
+  }, 500);
   rec = r;
-  try { sound ? r.start(sound) : r.start(); } catch { stop('始められませんでした。もう一度押してください。'); }
+  const track = sound || mic;
+  try { track ? r.start(track) : r.start(); } catch { over = true; clearInterval(guard); stop('始められませんでした。もう一度押してください。'); }
+}
+const NO_MIC = 'マイクが使えません。ブラウザの設定でマイクを許可してください。';
+
+/* ---- 音の大きさ ---- */
+let mic = null, level = 0, loudAt = 0, meter = null;
+function measure(track) {
+  meter?.close().catch(() => {}); meter = null; level = 0; $('wave').hidden = !track;
+  if (!track) return;
+  const ac = meter = new AudioContext(), an = ac.createAnalyser(), buf = new Float32Array(an.fftSize = 1024);
+  ac.createMediaStreamSource(new MediaStream([track])).connect(an);
+  const t = setInterval(() => {
+    if (meter !== ac) return clearInterval(t);
+    an.getFloatTimeDomainData(buf); level = Math.sqrt(buf.reduce((n, x) => n + x * x, 0) / buf.length);
+    if (level > .015) loudAt = Date.now();
+    $('wave').style.setProperty('--l', Math.min(1, Math.sqrt(level) * 2.6).toFixed(2));
+  }, 100);
 }
 function stop(message) {
   if (!wanted) return;
   wanted = false; clearInterval(watch); $('status').classList.remove('warn'); const r = rec; rec = null;
   try { r?.stop(); } catch { /* もう止まっている */ }
-  const s = sound; sound = null; s?.stop(); $('usePc').hidden = true;
+  const s = sound; sound = null; s?.stop(); mic?.stop(); mic = null; measure(null); $('usePc').hidden = true;
   wake?.release().catch(() => {}); wake = null;
   showInterim(''); flush();
   $('rec').classList.remove('on'); $('rec').textContent = '録音開始';
@@ -282,13 +333,25 @@ function stop(message) {
 async function keepAwake() {
   try { const w = await navigator.wakeLock.request('screen'); if (wanted) wake = w; else w.release(); } catch { /* 使えない端末では何もしない */ }
 }
-function startListening() {
+async function startListening() {
   if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return say('このブラウザは文字起こしに対応していません。PCかAndroidのChromeで開いてください。');
   if (navigator.brave) return say('Braveでは文字起こしが動きません。Chromeで開いてください。'); // 音声認識のサーバーにつながらず、必ずnetworkエラーになる
   wanted = true; fails = 0;
   $('rec').classList.add('on'); $('rec').textContent = '録音停止';
   heard(); showInterim(''); watch = setInterval(quiet, 2000);
-  listen(state.current); keepAwake();
+  const id = state.current; keepAwake();
+  if (canPc) {
+    try {
+      // エコー除去を入れると、PCのスピーカーから出た会社の声まで消える
+      const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+      if (!wanted || id !== state.current) return st.getTracks().forEach(t => t.stop());
+      mic = st.getAudioTracks()[0]; measure(mic);
+    } catch (e) {
+      if (e.name === 'NotAllowedError') return stop(NO_MIC);
+      if (!wanted) return; // ほかの失敗は、ブラウザ任せのマイクで始める
+    }
+  }
+  listen(id);
   if (matchMedia('(hover:hover)').matches) $('note').focus(); // スマホではキーボードで画面が隠れるので入れない
 }
 $('usePc').onclick = async () => {
@@ -297,7 +360,7 @@ $('usePc').onclick = async () => {
   try { track = await pickSound(); } catch { return say('画面が選ばれなかったので、マイクのまま録音しています。'); } finally { $('usePc').disabled = false; }
   if (!track) return say('音が入っていません。もう一度押して、窓の「音声も共有」をオンにしてください。');
   if (!wanted || id !== state.current) return track.stop();
-  sound = track; const old = rec; rec = null; old?.abort?.();
+  sound = track; measure(track); const old = rec; rec = null; old?.abort?.();
   heard(); listen(id);
 };
 $('rec').onclick = () => wanted ? stop() : startListening();
