@@ -161,15 +161,36 @@ async function copy(text) {
   const ok = document.execCommand('copy'); t.remove();
   return ok;
 }
-const noteBlock = (t, n) => `■ ${n.s || MARK}\n${around(t, n).near.map(l => `　${clock(l.at)} ${l.s}`).join('\n')}`;
-const memoText = t => `${nameOf(t)}（${t.date}）\n\n${t.notes.map(n => noteBlock(t, n)).join('\n\n')}`;
-const allText = t => `${nameOf(t)}（${t.date}）\n\n` + [...t.lines.map(l => ({ at: l.at, s: `${clock(l.at)} ${l.s}` })), ...t.notes.map(n => ({ at: placeOf(t, n), s: `　■ ${clock(n.at)} メモ：${n.s || MARK}` }))].sort((a, b) => a.at - b.at).map(x => x.s).join('\n');
+// 貼った先のAIが、どれが話でどれが自分のメモか、メモがどの話に付くかを迷わないように、読み方を最初に書く
+const headText = (t, body) => `# 説明会${t.company.trim() ? '：' + t.company.trim() : ''}（${t.date}）
+
+説明会で話されたことの文字起こしに、聞いていた私のメモを挟んだものです。
+- 時刻で始まる行は、その時刻に話されたことです。自動の文字起こしなので、聞き間違いがあります。
+- 「→ 私のメモ」の行は、私が聞きながら気になって書いたことです。すぐ上の行の話に対するメモです。${body}`;
+const lineText = l => `${clock(l.at)} ${l.s}`;
+const memoLine = n => `→ 私のメモ（${clock(n.at)}）：${n.s || MARK}`;
+// 見返しで付け直した位置も効くように、時刻ではなく画面で付いている行の下に入れる
+const isWaiting = n => waiting.some(w => w.n === n);
+const withNotes = (t, lines, notes) => [
+  ...lines.flatMap(l => [lineText(l), ...notes.filter(n => !isWaiting(n) && around(t, n).hit === l).map(memoLine)]),
+  ...notes.filter(isWaiting).map(n => `${memoLine(n)}（この時の話は、まだ文字になっていません）`),
+].join('\n');
+const memoText = t => headText(t, `
+
+## メモと、その前後の話
+
+${t.lines.length ? t.notes.map(n => withNotes(t, around(t, n).near, [n])).join('\n\n') : t.notes.map(memoLine).join('\n')}`);
+const allText = t => headText(t, `
+
+## 話とメモの全部
+
+${t.lines.length ? withNotes(t, t.lines, t.notes) : t.notes.map(memoLine).join('\n')}`);
 const out = async text => { $('done').textContent = await copy(text) ? 'コピーしました' : 'コピーできませんでした。.mdで保存を使ってください。'; };
 $('copy').onclick = () => out(memoText(now()));
 $('copyAll').onclick = () => out(allText(now()));
 $('md').onclick = () => {
   const t = now(), a = el('a');
-  a.href = URL.createObjectURL(new Blob([`# ${memoText(t)}\n\n## 話の全部\n\n${allText(t)}\n`], { type: 'text/markdown' }));
+  a.href = URL.createObjectURL(new Blob([`${allText(t)}\n`], { type: 'text/markdown' }));
   a.download = `${nameOf(t)}_${t.date}`.replace(/[\\/:*?"<>|]/g, '-') + '.md';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
