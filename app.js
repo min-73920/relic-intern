@@ -82,8 +82,9 @@ function flowLine(l) {
 let speaking = false; // いま話の途中か
 function showInterim(s, at) {
   const p = $('interim'); speaking = !!s;
+  if (s) $('empty').hidden = true;
   p.classList.toggle('idle', !s); p.firstElementChild.textContent = s ? clock(at) : '';
-  p.lastElementChild.textContent = s || (wanted ? '次の話を待っています' : '会社の話がここに出ます');
+  p.lastElementChild.textContent = s || (wanted ? '次の話を待っています' : '話してることがここに文字で出ます');
   p.lastElementChild.scrollTop = 1e6;
 }
 let typedAt = 0; // 書き始めた時刻。書き終わる頃には話が次に進んでいるため
@@ -149,7 +150,7 @@ $('askForm').onsubmit = e => {
   const hits = find(t, q);
   if (!hits.length) return $('answer').replaceChildren(el('p', '', t.lines.length ? 'その言葉は見つかりませんでした。話の全部はこちらです。' : '話はまだありません。'), ...t.lines.map(lineEl));
   const memo = hits.some(h => t.notes.some(n => around(t, n).near.includes(h.l)));
-  $('answer').replaceChildren(el('p', '', memo ? 'こう話していました' : 'メモには書いていませんが、こう話していました'), ...hits.map(h => lineEl(h.l)));
+  $('answer').replaceChildren(el('p', '', memo ? 'こう話していました' : 'メモしていませんが、こう話していました'), ...hits.map(h => lineEl(h.l)));
 };
 
 /* ---- 持ち出す ---- */
@@ -242,6 +243,12 @@ async function pickSound() {
   if (track) track.onended = () => { if (sound === track) stop('説明会の音が止まったので、録音を止めました。'); };
   return track;
 }
+function rewrite(id, l, text) { // 文が空なら行ごと消す
+  const t = talk(id), p = id === state.current && [...$('flow').querySelectorAll('.ln')].find(n => n.line === l);
+  if (text) { l.s = text; if (p) p.querySelector('u').textContent = text; }
+  else if (t) { t.lines = t.lines.filter(x => x !== l); p?.remove(); }
+  save();
+}
 const bare = s => s.replace(/\s/g, '');
 function listen(id) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -249,34 +256,44 @@ function listen(id) {
   let pending = '', began = 0, over = false, closing = 0, heardAt = Date.now(), changedAt = heardAt; // began：その文が話され始めた時刻
   r.lang = 'ja-JP'; r.interimResults = true;
   r.continuous = !/Android/i.test(navigator.userAgent); // Androidのつなぎっぱなしは同じ文が重なるため、1文ごとに聞き直す
-  let grown = [], rescued = []; // grown：文が何文字まで伸びたのがいつか。rescued：確定前に消えたので残した行
-  // Chromeは何文もまとめて1つで返す。区切りの空白で分け、それぞれが話された時刻を付ける
-  function addLines(text) {
-    const parts = [];
-    for (const w of text.trim().split(/\s+/).filter(Boolean)) { if (parts.length && parts.at(-1).length < 6) parts[parts.length - 1] += w; else parts.push(w); }
+  // Chromeは話が続くと20秒近く確定しない。待たずに、文の切れ目が来たら一覧に入れ、言い直されたらその行を書き換える
+  let grown = [], rows = [], dropped = false; // grown：文が何文字まで伸びたのがいつか。rows：まだ書き換わるかもしれない行
+  const split = text => text.trim().split(/\s+/).filter(Boolean).reduce((ps, w) => { if (ps.length && ps.at(-1).length < 6) ps[ps.length - 1] += w; else ps.push(w); return ps; }, []);
+  const timeOf = n => grown.find(g => g.n > n)?.t || began || Date.now();
+  function put(parts) {
     let n = 0;
-    return parts.map(w => { const at = grown.find(g => g.n > n)?.t || began || Date.now(); n += w.length; return append(id, w, at); });
+    parts.forEach((w, i) => { if (!rows[i]) rows[i] = append(id, w, timeOf(n)); else if (rows[i].s !== w) rewrite(id, rows[i], w); n += w.length; });
+    for (const l of rows.splice(parts.length)) rewrite(id, l, '');
   }
-  function settle(text) {
-    const lost = rescued.filter(l => l && bare(text).includes(bare(l.s).slice(0, 5))); rescued = [];
-    if (lost.length) { const k = talk(id); k.lines = k.lines.filter(l => !lost.includes(l)); if (id === state.current) for (const n of [...$('flow').querySelectorAll('.ln')]) if (lost.some(l => n.line === l)) n.remove(); }
-    addLines(text); grown = []; began = Date.now();
+  // 確定の時に、画面に出ていた文が丸ごと抜けることがある。似た文が無ければ、その行は消さずに残す
+  function fix(parts) {
+    const like = (a, b) => { const g = [...bare(a)].slice(1).map((c, i) => bare(a)[i] + c); return g.filter(x => bare(b).includes(x)).length / (g.length || 1) > .3; };
+    rows = rows.filter(l => bare(l.s).length < 5 || parts.some(w => like(l.s, w)));
+    put(parts);
+  }
+  function next(text) { // 前に取り消された文の言い直しでなければ、残した行はそのまま確定にする
+    if (dropped && text && !bare(text).startsWith(bare(rows[0]?.s || '').slice(0, 4))) { rows = []; grown = []; began = Date.now(); }
+    if (text) dropped = false;
   }
   r.onresult = e => {
     if (over) return;
-    // 確定前の文は同時にいくつもある。変わった所だけ見ると前の文が落ちるので、毎回ぜんぶ見る
-    let p = '', fixed = false; const t = Date.now(); began ||= t;
+    const t = Date.now(); let p = '', fixed = false; began ||= t;
     for (let i = 0; i < e.results.length; i++) {
       const s = e.results[i][0].transcript;
       if (!e.results[i].isFinal) p += s;
-      else if (!seen.has(i)) { seen.add(i); fixed = true; settle(s); }
+      else if (!seen.has(i)) { seen.add(i); fixed = true; next(s); fix(split(s)); rows = []; grown = []; began = t; }
     }
     // 雑音や声の重なりで、確定しないまま文が取り消されることがある。長い文が急に消えたら残しておく
-    if (!fixed && bare(pending).length >= 5 && bare(p).length < bare(pending).length / 3) { rescued.push(...addLines(pending)); grown = []; began = t; }
+    if (!fixed && bare(pending).length >= 5 && bare(p).length < bare(pending).length / 3) { put(split(pending)); dropped = true; }
+    next(p);
     if (bare(p).length > (grown.at(-1)?.n || 0)) grown.push({ n: bare(p).length, t });
+    const parts = split(p);
+    const done = Math.max(parts.length - 1, Math.min(rows.length, parts.length)); // 黙った時に先に残した行は、消さずに書き換える
+    if (!dropped) put(parts.slice(0, done));
     heardAt = t; if (p !== pending) changedAt = t;
-    pending = p; if (!p) { began = 0; grown = []; }
-    heard(); fails = 0; if (rec === r) showInterim(pending, began);
+    pending = p; if (!p && !dropped) { began = 0; grown = []; }
+    heard(); fails = 0;
+    if (rec === r) showInterim(dropped ? '' : parts[done] || '', timeOf(parts.slice(0, done).join('').length));
   };
   r.onerror = e => {
     if (rec !== r) return;
@@ -287,7 +304,8 @@ function listen(id) {
   function finish() { // 言いかけの文も残してから、すぐ聞き直す
     if (over) return;
     over = true; clearInterval(guard);
-    addLines(pending); pending = '';
+    if (pending) put(split(pending));
+    pending = '';
     if (rec !== r) return;
     showInterim('');
     if (wanted) setTimeout(() => { if (wanted && rec === r) listen(id); }, fails * 500);
@@ -297,7 +315,9 @@ function listen(id) {
   const guard = setInterval(() => {
     const t = Date.now();
     if (closing) { if (t - closing > 2000) { try { r.abort(); } catch { /* もう止まっている */ } finish(); } return; }
-    const stuck = pending ? t - changedAt > 3000 : t - heardAt > (loudAt > heardAt + 1500 ? 6000 : 30000);
+    if (pending && !dropped && t - changedAt > 2000 && rows.length < split(pending).length) { put(split(pending)); if (rec === r) showInterim(''); } // 話が途切れたら、確定を待たずに残す
+    const quietFor = t - Math.max(heardAt, changedAt); // 聞き直す間は音を取りこぼすので、声がしているのに止まった時だけにする
+    const stuck = quietFor > (loudAt > heardAt + 3000 ? 7000 : 60000);
     if (stuck) { closing = t; try { r.stop(); } catch { finish(); } }
   }, 500);
   rec = r;

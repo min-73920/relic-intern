@@ -58,7 +58,7 @@ u{text-decoration:none}
 #scroll{padding:0 2px}
 #noteForm{flex:none;padding:18px 0 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 #nowRow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-#interim span{max-height:5.4em;overflow:auto}
+#interim span{max-height:6.2em;overflow:auto;scrollbar-width:none}
 #interim span{font-size:24px;font-weight:700;line-height:1.55;color:var(--ink)}
 #interim time{padding-top:11px}
 #interim.idle span{color:var(--sub);font-size:17px;font-weight:400}

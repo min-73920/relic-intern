@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>説明会はもう書き写さなくていい</title>
-<meta name="description" content="会社の話が自動で文字になります。メモを書くとその時の話に付きます。">
+<meta name="description" content="説明会で話してることがそのまま文字で残ります。打ったメモはその時の説明の横に付きます。">
 <meta property="og:title" content="説明会はもう書き写さなくていい">
-<meta property="og:description" content="会社の話が自動で文字になります。メモを書くとその時の話に付きます。">
+<meta property="og:description" content="説明会で話してることがそのまま文字で残ります。打ったメモはその時の説明の横に付きます。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="talk">
@@ -22,7 +22,7 @@
   <button id="usePc" type="button" class="link" hidden>イヤホンで聞いているなら、PCの音を文字にする</button>
   <div id="scroll">
     <div id="empty">
-      <p class="tip">メモを書くとその時の会社の話に付きます</p>
+      <p class="tip">メモを打つとその時の説明の横に付きます</p>
       <div class="sample" role="img" aria-label="見本：13:05の話「1年目から企画に入ってもらいます」に、メモ「いいかも」が付いている">
         <p class="ln noted"><time>13:05</time><span><u>1年目から企画に入ってもらいます</u></span></p><p class="nt"><span>いいかも</span></p>
       </div>
@@ -45,14 +45,14 @@
   <div id="body">
     <section aria-labelledby="h-notes"><h2 id="h-notes">自分のメモ</h2><div id="notes"></div></section>
     <section aria-labelledby="h-ask">
-      <h2 id="h-ask">書いてない事を探す</h2>
+      <h2 id="h-ask">メモしてない説明を探す</h2>
       <form id="askForm" class="write"><input id="q" aria-label="気になること" placeholder="例：先輩" autocomplete="off"><button>見る</button></form>
       <div id="answer" role="status"></div>
     </section>
   </div>
   <div class="bar">
     <button id="copy" type="button" class="big blue">メモをコピー</button>
-    <p class="sub"><button id="copyAll" type="button" class="link">話を全部コピー</button><button id="md" type="button" class="link">.mdで保存</button></p>
+    <p class="sub"><button id="copyAll" type="button" class="link">文字を全部コピー</button><button id="md" type="button" class="link">.mdで保存</button></p>
     <p id="done" role="status"></p>
   </div>
 </main>
@@ -64,7 +64,7 @@
 </dialog>
 <dialog id="dPaste" aria-labelledby="tPaste">
   <h2 id="tPaste">文字を貼り付ける</h2>
-  <form id="pasteForm"><textarea id="pasteText" rows="9" aria-label="説明会の話の文字" placeholder="説明会の話の文字を貼り付けてください。"></textarea><button class="big blue">この話を入れる</button></form>
+  <form id="pasteForm"><textarea id="pasteText" rows="9" aria-label="説明会の文字起こし" placeholder="説明会の文字起こしを貼り付けてください。"></textarea><button class="big blue">貼った文字を入れる</button></form>
   <p><button id="pasteNo" type="button" class="line">やめる</button></p>
 </dialog>
 <script src="app.js"></script>
