@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>説明会はもう書き写さなくていい</title>
-<meta name="description" content="会社の話は自動で文字になります。気になった所だけ書けば、その時の話が横に付きます。">
+<meta name="description" content="会社の話は自動で文字になります。メモを書くと、その時の話の横に付きます。">
 <meta property="og:title" content="説明会はもう書き写さなくていい">
-<meta property="og:description" content="会社の話は自動で文字になります。気になった所だけ書けば、その時の話が横に付きます。">
+<meta property="og:description" content="会社の話は自動で文字になります。メモを書くと、その時の話の横に付きます。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="start">
 
 <main id="start">
   <h1>説明会は<br>もう書き写さなくていい</h1>
-  <p class="lead">会社の話は自動で文字になります。気になった所だけ書けば、その時の話が横に付きます。</p>
+  <p class="lead">会社の話は自動で文字になります。メモを書くと、その時の話の横に付きます。</p>
   <div class="demo" role="img" aria-label="例：会社の話「1年目から企画に入ってもらいます」の横に、自分のメモ「これいいかも」が並んでいる">
     <p class="ln"><time>13:05</time><span>1年目から企画に入ってもらいます</span></p>
     <p class="nt"><span>これいいかも</span><time>13:05</time></p>
@@ -28,12 +28,19 @@
     <input id="company" aria-label="会社名" placeholder="会社名を入れる" autocomplete="off">
     <button id="menu" type="button" class="line">会社一覧</button>
   </header>
+  <fieldset id="source" hidden>
+    <legend>どこで聞きますか</legend>
+    <label><input type="radio" name="source" value="mic" checked><span>会場で聞く</span></label>
+    <label><input type="radio" name="source" value="pc"><span>オンラインで聞く</span></label>
+  </fieldset>
   <button id="rec" type="button" class="big go">録音開始</button>
   <p id="status" role="status"></p>
-  <div id="scroll"><div id="flow"></div><p id="interim" aria-hidden="true"></p></div>
+  <div id="scroll"><div id="flow"></div><p id="interim" class="ln" aria-hidden="true" hidden><time></time><span></span></p></div>
   <form id="noteForm" class="bar">
-    <div class="write"><input id="note" aria-label="自分のメモ" placeholder="気になった所だけ書く" autocomplete="off" enterkeyhint="send"><button id="add">残す</button></div>
-    <button id="finish" type="button" class="line">終わって見返す</button>
+    <div id="queue" aria-label="文字起こしを待っているメモ"></div>
+    <p id="replying" hidden><span></span><button id="noReply" type="button" class="link">やめる</button></p>
+    <div class="write"><input id="note" aria-label="自分のメモ" placeholder="メモを書く" autocomplete="off" enterkeyhint="send"><button id="add">残す</button></div>
+    <div class="two"><button id="copyNow" type="button" class="line">時刻つきでコピー</button><button id="finish" type="button" class="line">終わって見返す</button></div>
   </form>
 </main>
 

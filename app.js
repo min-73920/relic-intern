@@ -41,15 +41,46 @@ function insert(node, at) {
 }
 function render() {
   const t = now(); $('company').value = t.company; $('flow').replaceChildren();
-  for (const l of t.lines) insert(lineEl(l), l.at);
-  for (const n of t.notes) insert(noteEl(n), n.at);
+  for (const l of t.lines) insert(flowLine(l), l.at);
+  for (const n of t.notes) insert(noteEl(n), placeOf(t, n));
+  waiting.length = 0; drawQueue(); setReply(null);
   $('openPast').hidden = !state.talks.some(used);
 }
 function append(id, s, at) {
   s = s.trim(); const t = talk(id);
   if (!s || !t) return;
   const l = { at, s }; t.lines.push(l); t.lines.sort((a, b) => a.at - b.at); save();
-  if (id === state.current) insert(lineEl(l), at);
+  if (id !== state.current) return;
+  insert(flowLine(l), at); flush();
+}
+// 返信のメモは相手の話の時刻、ふつうのメモは書き始めた時刻に入れる
+const placeOf = (t, n) => t.lines.some(l => l.at === n.to) ? n.to : n.at;
+const waiting = []; // 書いたが、その時の話がまだ文字になっていないメモ（保存は済んでいる）
+function drawQueue() {
+  $('queue').replaceChildren(...waiting.map(w => { const p = el('p'); p.append(el('time', '', clock(w.n.at)), el('span', '', `${w.n.s || MARK}（文字起こし待ち）`)); return p; }));
+}
+function land(n) { const e = noteEl(n); e.classList.add('land'); insert(e, placeOf(now(), n)); }
+function flush() { while (waiting.length) { const w = waiting.shift(); clearTimeout(w.timer); land(w.n); } drawQueue(); }
+function wait(n) {
+  const w = { n }; waiting.push(w); drawQueue();
+  // 誰も話していない時は、待っても文字は来ない
+  const check = () => { if ($('interim').hidden) { waiting.splice(waiting.indexOf(w), 1); drawQueue(); land(n); } else w.timer = setTimeout(check, 1000); };
+  w.timer = setTimeout(check, 4000);
+}
+let replyTo = null;
+function setReply(l) {
+  replyTo = l; $('replying').hidden = !l; $('note').placeholder = l ? '返信を書く' : 'メモを書く';
+  $('replying').firstElementChild.textContent = l ? `「${l.s}」に返信` : '';
+}
+$('noReply').onclick = () => { setReply(null); $('note').focus(); };
+function flowLine(l) {
+  const p = lineEl(l), b = el('button', 'reply', '返信'); b.type = 'button';
+  b.onclick = () => { setReply(l); $('note').focus(); }; p.append(b); return p;
+}
+function showInterim(s, at) {
+  const p = $('interim'), box = $('scroll'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  p.hidden = !s; p.firstElementChild.textContent = s ? clock(at) : ''; p.lastElementChild.textContent = s;
+  if (bottom) box.scrollTop = box.scrollHeight;
 }
 let typedAt = 0; // 書き始めた時刻。書き終わる頃には話が次に進んでいるため
 $('note').oninput = e => { if (!e.target.value) typedAt = 0; else typedAt ||= Date.now(); };
@@ -58,14 +89,16 @@ $('noteForm').onsubmit = e => {
   if (!s && !t.lines.length && !wanted) return say('録音開始を押すと、書いたメモの横に話が残ります。');
   const n = { at: typedAt || Date.now(), s }; typedAt = 0;
   t.notes.push(n); t.notes.sort((a, b) => a.at - b.at); save();
-  insert(noteEl(n), n.at); $('scroll').scrollTop = $('scroll').scrollHeight;
+  if (replyTo) { n.to = replyTo.at; save(); land(n); setReply(null); }
+  else if (wanted) wait(n); else land(n);
   $('note').value = ''; $('note').focus();
+  if (!wanted) say('メモは残しましたが、いまは録音していません。');
 };
 
 /* ---- 見返す画面 ---- */
 // メモの横に付ける話：書き始めた時に話されていた文と、その前後
 function around(t, n) {
-  let i = t.lines.findLastIndex(l => l.at <= n.at);
+  let i = t.lines.findLastIndex(l => l.at <= placeOf(t, n));
   i = Math.min(t.lines.length - 1, Math.max(0, i + (n.shift || 0)));
   return { i, near: t.lines.slice(Math.max(0, i - 1), i + 2), hit: t.lines[i] };
 }
@@ -91,6 +124,7 @@ function renderNotes() {
     return c;
   }));
 }
+$('copyNow').onclick = async () => { const t = now(); say(!used(t) ? 'まだ何もありません。' : await copy(allText(t)) ? '時刻つきでコピーしました。' : 'コピーできませんでした。'); };
 $('finish').onclick = () => { stop(); review(); };
 $('back').onclick = () => { render(); show('talk'); $('scroll').scrollTop = $('scroll').scrollHeight; };
 
@@ -106,7 +140,7 @@ $('askForm').onsubmit = e => {
   e.preventDefault(); const q = $('q').value.trim(), t = now();
   if (!q) return $('q').focus();
   const hits = find(t, q);
-  if (!hits.length) return $('answer').replaceChildren(el('p', '', 'その言葉では見つかりませんでした。聞き間違いの文字になっていることもあるので、別の言葉でも試してください。'));
+  if (!hits.length) return $('answer').replaceChildren(el('p', '', t.lines.length ? 'その言葉は見つかりませんでした。話の全部はこちらです。' : '話はまだありません。'), ...t.lines.map(lineEl));
   const memo = hits.some(h => t.notes.some(n => around(t, n).near.includes(h.l)));
   $('answer').replaceChildren(el('p', '', memo ? 'こう話していました' : 'メモには書いていませんが、こう話していました'), ...hits.map(h => lineEl(h.l)));
 };
@@ -121,7 +155,7 @@ async function copy(text) {
 }
 const noteBlock = (t, n) => `■ ${n.s || MARK}\n${around(t, n).near.map(l => `　${clock(l.at)} ${l.s}`).join('\n')}`;
 const memoText = t => `${nameOf(t)}（${t.date}）\n\n${t.notes.map(n => noteBlock(t, n)).join('\n\n')}`;
-const allText = t => `${nameOf(t)}（${t.date}）\n\n` + [...t.lines.map(l => ({ at: l.at, s: `${clock(l.at)} ${l.s}` })), ...t.notes.map(n => ({ at: n.at, s: `■ 自分のメモ：${n.s || MARK}` }))].sort((a, b) => a.at - b.at).map(x => x.s).join('\n');
+const allText = t => `${nameOf(t)}（${t.date}）\n\n` + [...t.lines.map(l => ({ at: l.at, s: `${clock(l.at)} ${l.s}` })), ...t.notes.map(n => ({ at: placeOf(t, n), s: `　■ ${clock(n.at)} メモ：${n.s || MARK}` }))].sort((a, b) => a.at - b.at).map(x => x.s).join('\n');
 const out = async text => { $('done').textContent = await copy(text) ? 'コピーしました' : 'コピーできませんでした。.mdで保存を使ってください。'; };
 $('copy').onclick = () => out(memoText(now()));
 $('copyAll').onclick = () => out(allText(now()));
@@ -157,7 +191,7 @@ function renderPast() {
 }
 for (const id of ['openPast', 'menu']) $(id).onclick = () => { renderPast(); $('dPast').showModal(); };
 $('company').oninput = e => { now().company = e.target.value; save(); };
-function start() { fresh(); render(); show('talk'); say('録音開始を押すと話が文字になります。オンラインの説明会はイヤホンを外してスピーカーで流してください。'); }
+function start() { fresh(); render(); show('talk'); hint(); }
 $('begin').onclick = start;
 $('new').onclick = () => { stop(); start(); $('dPast').close(); };
 
@@ -178,6 +212,30 @@ $('pasteForm').onsubmit = e => {
 
 /* ---- 文字起こし ---- */
 let rec = null, wanted = false, fails = 0, wake = null;
+let sound = null; // オンラインの時に文字にする、PCで鳴っている音。nullならマイク
+// 音を直接渡せるのは新しいPC版Chromeだけ。古い物は黙ってマイクに切り替わるので、選択肢ごと出さない
+const canPc = !!navigator.mediaDevices?.getDisplayMedia && !/Android|iPhone|iPad/i.test(navigator.userAgent) && 'processLocally' in (window.SpeechRecognition || window.webkitSpeechRecognition || Object).prototype;
+$('source').hidden = !canPc;
+// 音が来ていないのに録音中と見せ続けないよう、最後に文字が届いてからの時間を見る
+let lastHeard = 0, watch = 0;
+function heard() {
+  lastHeard = Date.now(); $('status').classList.remove('warn');
+  if (wanted) say(sound ? '録音中です。説明会の音を文字にしています。' : '録音中です。');
+}
+function quiet() {
+  if (Date.now() - lastHeard < 40000) return;
+  $('status').classList.add('warn'); say('40秒以上、話が届いていません。');
+}
+const online = () => canPc && document.querySelector('[name=source]:checked').value === 'pc';
+const hint = () => say(online() ? 'イヤホンのままで使えます。次の窓で画面全体と音声の共有を選んでください。相手には映りません。' : '録音開始を押すと話が文字になります。');
+$('source').onchange = hint;
+async function pickSound() {
+  const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { suppressLocalAudioPlayback: false }, systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude' });
+  const track = stream.getAudioTracks()[0];
+  stream.getVideoTracks().forEach(t => t.stop()); // 映像は使わない
+  if (track) track.onended = () => { if (sound === track) stop('説明会の音が止まったので、録音を止めました。'); };
+  return track;
+}
 function listen(id) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const r = new SR(); let pending = '', began = 0; // began：その文が話され始めた時刻
@@ -190,7 +248,7 @@ function listen(id) {
       if (e.results[i].isFinal) { append(id, s, began); began = Date.now(); } else pending += s;
     }
     if (!pending) began = 0;
-    fails = 0; if (rec === r) $('interim').textContent = pending;
+    heard(); fails = 0; if (rec === r) showInterim(pending, began);
   };
   r.onerror = e => {
     if (rec !== r) return;
@@ -201,29 +259,37 @@ function listen(id) {
   r.onend = () => {
     append(id, pending, began || Date.now()); pending = '';
     if (rec !== r) return;
-    $('interim').textContent = '';
+    showInterim('');
     if (wanted) setTimeout(() => { if (wanted && rec === r) listen(id); }, 200 + fails * 500);
   };
   rec = r;
-  try { r.start(); } catch { stop('始められませんでした。もう一度押してください。'); }
+  try { sound ? r.start(sound) : r.start(); } catch { stop('始められませんでした。もう一度押してください。'); }
 }
 function stop(message) {
   if (!wanted) return;
-  wanted = false; const r = rec; rec = null;
+  wanted = false; clearInterval(watch); $('status').classList.remove('warn'); const r = rec; rec = null;
   try { r?.stop(); } catch { /* もう止まっている */ }
+  const s = sound; sound = null; s?.stop(); $('source').disabled = false;
   wake?.release().catch(() => {}); wake = null;
-  $('interim').textContent = '';
+  showInterim(''); flush();
   $('rec').classList.remove('on'); $('rec').textContent = '録音開始';
   say(message || '録音を止めました。話とメモは残っています。');
 }
 async function keepAwake() {
   try { const w = await navigator.wakeLock.request('screen'); if (wanted) wake = w; else w.release(); } catch { /* 使えない端末では何もしない */ }
 }
-function startListening() {
+async function startListening() {
   if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return say('このブラウザは文字起こしに対応していません。PCかAndroidのChromeで開いてください。');
+  if (online()) {
+    $('rec').disabled = true; const id = state.current;
+    try { sound = await pickSound(); } catch { return say('画面が選ばれなかったので、録音は始まっていません。'); } finally { $('rec').disabled = false; }
+    if (!sound) return say('音が入っていません。もう一度押して、窓の「音声も共有」をオンにしてください。');
+    if (id !== state.current || document.body.dataset.view !== 'talk') { sound.stop(); sound = null; return; }
+  }
+  $('source').disabled = true;
   wanted = true; fails = 0;
   $('rec').classList.add('on'); $('rec').textContent = '録音停止';
-  say('録音中です。この画面を開いたままにしてください。');
+  heard(); watch = setInterval(quiet, 5000);
   listen(state.current); keepAwake();
 }
 $('rec').onclick = () => wanted ? stop() : startListening();
