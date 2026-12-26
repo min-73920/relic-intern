@@ -124,7 +124,7 @@ function renderNotes() {
     return c;
   }));
 }
-$('copyNow').onclick = async () => { const t = now(); say(!used(t) ? 'まだ何もありません。' : await copy(allText(t)) ? '時刻つきでコピーしました。' : 'コピーできませんでした。'); };
+$('copyNow').onclick = async () => { const t = now(); say(!used(t) ? 'まだ何もありません。' : await copy(allText(t)) ? 'コピーしました。' : 'コピーできませんでした。'); };
 $('finish').onclick = () => { stop(); review(); };
 $('back').onclick = () => { render(); show('talk'); $('scroll').scrollTop = $('scroll').scrollHeight; };
 
