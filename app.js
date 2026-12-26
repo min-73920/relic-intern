@@ -258,7 +258,7 @@ function listen(id) {
     if (rec !== r) return;
     if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(e.error)) {
       stop(e.error === 'audio-capture' ? 'マイクが見つかりません。' : e.error === 'language-not-supported' ? 'このブラウザは日本語の文字起こしに対応していません。' : 'マイクが使えません。ブラウザの設定でマイクを許可してください。');
-    } else if (e.error === 'network' && ++fails >= 5) stop('文字起こしにつながりません。通信を確かめて、もう一度押してください。');
+    } else if (e.error === 'network' && ++fails >= 5) stop('文字起こしにつながりません。Chromeで開いているか、通信が切れていないかを確かめてください。');
   };
   r.onend = () => {
     append(id, pending, began || Date.now()); pending = '';
@@ -284,6 +284,7 @@ async function keepAwake() {
 }
 function startListening() {
   if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return say('このブラウザは文字起こしに対応していません。PCかAndroidのChromeで開いてください。');
+  if (navigator.brave) return say('Braveでは文字起こしが動きません。Chromeで開いてください。'); // 音声認識のサーバーにつながらず、必ずnetworkエラーになる
   wanted = true; fails = 0;
   $('rec').classList.add('on'); $('rec').textContent = '録音停止';
   heard(); showInterim(''); watch = setInterval(quiet, 2000);

@@ -1,95 +1,85 @@
-:root{--ink:#17212f;--sub:#566375;--soft:#eff4f8;--rule:#c8d2dd;--blue:#0f5bb5;--red:#c62b22;--green:#14793c;--note:#ffe88a}
+/* 白い紙に会社の話が並び、自分が残した所だけ黄色いマーカーが引かれる。黄色は自分の物にだけ使う */
+:root{--ink:#1c2541;--sub:#6b7387;--rule:#d9dde6;--desk:#e9ecf2;--mark:#ffe04a;--go:#16803c;--stop:#cf2e2e;
+  --own:"UD Digi Kyokasho NK-B","UD デジタル 教科書体 NK-B","Klee One","Klee",YuKyokasho,"BIZ UDPGothic",sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:#fff;color:var(--ink);font:17px/1.7 "Hiragino Sans","BIZ UDPGothic","Yu Gothic UI",sans-serif}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.75 "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 h1,h2{line-height:1.4;margin:0}
-h2{font-size:20px;margin-bottom:8px}
-.big{display:block;width:100%;min-height:60px;border:0;border-radius:12px;font-size:20px;font-weight:700;color:#fff}
-.blue{background:var(--blue)}.go{background:var(--green)}.go.on{background:var(--red)}
-.link{background:none;border:0;padding:8px 4px;min-height:44px;color:var(--blue);text-decoration:underline;text-underline-offset:4px}
-.line{background:none;border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:6px 14px;white-space:nowrap}
-.sub{margin:6px 0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px}
+h2{font-size:18px;margin-bottom:10px}
+p{margin:0}
+.big,.write button{min-height:50px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;padding:0 22px;white-space:nowrap}
+.big{width:100%}
+.link{background:none;border:0;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.line{background:none;border:0;min-height:44px;padding:6px 10px;color:var(--sub);white-space:nowrap}
+.line:hover,.link:hover{color:var(--ink)}
+.sub{display:flex;flex-wrap:wrap;gap:0 22px}
 
-#talk,#review{display:none}
+#talk,#review{display:none;height:100dvh;max-width:1080px;margin:auto;padding:0 20px;flex-direction:column;background:#fff}
 [data-view=talk] #talk,[data-view=review] #review{display:flex}
+header{display:flex;gap:6px;align-items:center;padding:14px 0 10px;border-bottom:1px solid var(--rule)}
+#company{flex:1;min-width:0;border:0;padding:6px 0;font-size:21px;font-weight:700;background:none}
+#company::placeholder{color:var(--sub);font-weight:400}
+#rec{min-height:50px;border:0;border-radius:25px;padding:0 24px;background:var(--go);color:#fff;font-weight:700;font-size:18px;white-space:nowrap}
+#rec.on{background:var(--stop)}
+#status{font-size:14px;color:var(--sub);padding:8px 0 2px;min-height:34px}
+#status.warn{color:var(--stop);font-weight:700}
+#usePc{align-self:flex-start}
 
-#talk,#review{height:100dvh;max-width:820px;margin:auto;flex-direction:column}
-header{display:flex;gap:12px;align-items:center;padding:12px 16px 8px}
-#company{flex:1;min-width:0;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:6px 2px;font-size:20px;font-weight:700;background:none}
-#rec{width:auto;margin:4px 16px 6px;flex:none}
-#status{margin:0;padding:0 18px 4px;font-size:14px;color:var(--sub);min-height:1.7em}
-#usePc{align-self:flex-start;margin:0 14px;font-size:15px}
-#status.warn{color:var(--red);font-weight:700}
-#scroll,#body{flex:1;min-height:0;overflow:auto;padding:6px 16px 14px}
-/* 左に会社の話、右に自分のメモ */
-.ln{margin:0;padding:5px 0;max-width:86%;display:grid;grid-template-columns:3.1em 1fr;gap:6px}
-.ln time{font-size:13px;color:var(--sub);padding-top:4px}
-.nt{margin:6px 0 10px auto;width:fit-content;max-width:78%;background:var(--note);border-radius:14px 14px 3px 14px;padding:8px 16px;font-weight:700;font-size:18px;overflow-wrap:anywhere}
-#empty{color:var(--sub);padding-top:6px}
-#empty p{margin:0}
-#empty .tip{color:var(--ink);margin-bottom:10px}
-.sample{opacity:.7;border-radius:10px;overflow:hidden}
-.sample p{padding:10px 14px}
-.sample time{font-size:13px;margin-right:12px}
-.sample .say{background:#fff6cf}
-.sample .memo{background:var(--note);color:var(--ink);font-weight:700;text-align:right}
-#talk:has(#empty:not([hidden])) .two{display:none} /* まだ何も無い間は、録音とメモだけ */
-/* 下から積む。一番下の「いまの行」が、残した後と同じ並びになる */
-#scroll{display:flex;flex-direction:column}
-#scroll::before{content:"";margin-top:auto}
-#noteForm{flex:none;margin:0;padding:6px 16px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-#nowRow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-top:1px solid var(--rule);padding-top:10px}
-#interim{color:var(--blue);max-width:none;padding:6px 12px 6px 8px}
-#interim span{max-height:5.1em;overflow:auto;overflow-wrap:anywhere}
+/* 会社の話 */
+#scroll,#body{min-height:0;overflow:auto}
+#body{flex:1;padding:18px 0}
+.ln{display:grid;grid-template-columns:3em minmax(0,1fr);gap:8px;padding:6px 0;overflow-wrap:anywhere}
+.ln time,.nt time{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.ln time{padding-top:3px}
+.noted span,.ln:has(+ .nt) span,.hit span{text-decoration:underline .5em var(--mark);text-underline-offset:-.3em;text-decoration-skip-ink:none}
+/* 自分の一言 */
+.nt{margin:0 0 10px calc(3em + 8px);font-family:var(--own);font-size:20px;line-height:1.5;overflow-wrap:anywhere}
+.nt span{background:var(--mark);padding:3px 10px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.nt time{margin-left:10px;font-family:"BIZ UDPGothic",sans-serif}
+#empty{padding:4px 0 10px}
+#empty .tip{padding-bottom:6px}
+.sample{opacity:.6}
+#flow .ln{position:relative;padding-right:92px}
+.reply{position:absolute;right:0;top:5px;border:0;border-radius:6px;background:var(--desk);font-size:13px;min-height:30px;padding:0 9px}
+@media (hover:hover){.reply{opacity:0}#flow .ln:hover .reply,.reply:focus-visible{opacity:1}}
+
+/* いまの行と、書く所 */
+#noteForm{flex:none;padding:10px 0 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#nowRow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#interim span{max-height:5.4em;overflow:auto}
 #interim.idle{color:var(--sub)}
-/* 書く所だけ白い箱にして、残したメモ（黄色）と見分ける */
-#nowRow .write{gap:0;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:5px;box-shadow:0 3px 12px rgb(15 30 50/.18)}
-#nowRow .write:focus-within{border-color:var(--blue)}
-#nowRow .write input{border:0;background:none;padding:0 10px;min-height:52px;outline:0}
-#nowRow .write input::placeholder{color:var(--sub);opacity:1}
-#nowRow .write button{min-height:52px;border-radius:9px}
-#noteTime{padding:4px 8px;margin-left:5px;border-radius:7px;background:var(--note);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-.reply{display:block;width:fit-content;margin-left:auto;border:0;background:none;color:var(--blue);font-size:13px;min-height:28px;padding:0 8px;border-radius:6px}
-#flow .ln{position:relative;border-radius:10px}
-#flow .ln .reply{position:absolute;right:2px;top:4px;background:#fff;border:1px solid var(--rule)}
-#flow .ln span{padding-right:84px}
-@media (hover:hover){#flow .ln .reply{opacity:0}#flow .ln:hover{background:var(--soft)}#flow .ln:hover .reply,#flow .ln .reply:focus-visible{opacity:1}}
-/* 文字起こしが追いつくまで待っているメモ */
+.write{display:flex;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:5px;background:#fff}
+.write input{flex:1;min-width:0;min-height:50px;border:0;background:none;padding:0 12px;font-size:19px;outline:0}
+#note{font-family:var(--own)}
+.write input::placeholder{color:var(--sub);font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif}
+.write:focus-within{box-shadow:0 0 0 4px rgb(28 37 65/.16)}
+#noteTime{padding-left:12px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
 #queue:empty{display:none}
-#queue p{margin:0 0 4px;font-size:14px;color:var(--sub);opacity:.75;overflow-wrap:anywhere}
-#queue time{margin-right:10px;font-size:12px}
-#replying{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
-#replying span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.two{display:flex;gap:8px}.two button{flex:1}
-@keyframes land{from{opacity:.4;transform:translateY(14px)}}
-@media (prefers-reduced-motion:no-preference){.nt.land{animation:land .35s ease-out}}
-.bar{flex:none;margin:0;padding:12px 16px;background:var(--soft);display:grid;gap:8px}
-.write{display:flex;gap:8px}
-.write input{flex:1;min-width:0;min-height:60px;border:2px solid var(--ink);border-radius:12px;padding:0 14px;font-size:19px;background:#fff}
-.write button{min-height:60px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;padding:0 20px;white-space:nowrap}
+#queue p{font:15px/1.6 var(--own);color:var(--sub);overflow-wrap:anywhere}
+#queue time{margin-right:10px;font-size:13px}
+#replying{font-size:14px;display:flex;align-items:center;gap:10px}
+#replying span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.two{display:flex;gap:6px;justify-content:flex-end}
+#talk:has(#empty:not([hidden])) .two{display:none} /* まだ何も無い間は、録音とメモだけ */
+@keyframes land{from{opacity:.3;transform:translateY(12px)}}
+@media (prefers-reduced-motion:no-preference){.nt.land{animation:land .3s ease-out}}
 
-#review h1{font-size:20px;min-width:0;overflow-wrap:anywhere}
-#review section{margin-bottom:26px}
-#answer{margin-top:10px}
-#answer p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
-#answer .ln{max-width:100%;border-left:4px solid var(--blue);padding-left:10px;white-space:normal}
-.nt time{font-size:12px;font-weight:400;margin-left:10px;color:#5b5023}
-/* メモと、その時の話を一組に見せる */
-.ln:has(+ .nt){background:#fff6cf;width:calc(100% + 16px);max-width:none;margin:8px -8px 0;padding:8px;border-radius:10px 10px 0 0}
-.ln + .nt{margin:0 -8px 12px;width:auto;max-width:none;text-align:right;border-radius:0 0 10px 10px}
-.card{border-top:1px solid var(--rule);padding:12px 0 8px}
-.card .nt{margin:0 0 6px}
-.card .ln{max-width:100%}
-.card .ln.hit span{font-weight:700}
-.move{display:flex;gap:8px;margin:2px 0 0 3.6em}
-.move button{border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline;min-height:36px;padding:0 6px 0 0}
-#done{margin:0;text-align:center;font-weight:700}
+/* 見返す */
+#review h1{font-size:21px;min-width:0;overflow-wrap:anywhere}
+#review section{margin-bottom:34px}
+#answer{margin-top:12px}
+.card{padding:4px 0 16px}
+.card .nt{margin:0 0 4px}
+.move{display:flex;gap:16px;margin-left:calc(3em + 8px)}
+.move button{border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline;min-height:36px;padding:0}
+.bar{padding:12px 0 14px;border-top:1px solid var(--rule)}
+#done{font-weight:700}
 #done:empty{display:none}
-dialog{border:0;border-radius:14px;padding:22px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink)}
-dialog::backdrop{background:rgb(15 30 50/.5)}
+dialog{border:0;border-radius:12px;padding:24px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink)}
+dialog::backdrop{background:rgb(28 37 65/.45)}
 dialog p{margin:12px 0}
 dialog textarea{width:100%;border:1px solid var(--rule);border-radius:8px;padding:10px;margin:0 0 10px;resize:vertical}
 ul{list-style:none;margin:8px 0;padding:0}
@@ -97,18 +87,20 @@ li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid
 li span{flex:1;min-width:0;overflow-wrap:anywhere}
 li small{display:block;color:var(--sub)}
 
-/* PCでは、話の横に自分のメモを並べる */
+/* PCでは話の横に自分の一言。書く所も同じ右の列に置き、画面の下まで下げない */
 @media (min-width:760px){
-  #talk,#review{max-width:1040px}
-  .sample{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
-  .sample .memo{text-align:left}
-  #flow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:0}
-  #flow .ln{grid-column:1;max-width:none}
-  #flow .ln{padding:9px 12px 9px 8px}
-  #nowRow{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
-  #interim{align-items:center}
-  #queue{margin-left:54.5%;padding-left:16px}
-  #flow .nt{grid-column:2}
-  #flow .ln:has(+ .nt){width:auto;margin:6px 0;border-radius:10px 0 0 10px}
-  #flow .ln + .nt{margin:6px 0;text-align:left;border-radius:0 10px 10px 0;align-self:stretch;display:flex;align-items:center}
+  #talk,#review{padding:0 44px}
+  #talk{padding-bottom:16vh}
+  #flow,.sample,#nowRow{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:28px;align-items:start}
+  #flow .ln,.sample .ln{grid-column:1}
+  #flow .nt,.sample .nt{grid-column:2;margin:5px 0}
+  #nowRow{align-items:center}
+  #queue{margin-left:calc(55.6% + 12px);padding-left:14px}
+  .big{width:auto}
+}
+@media (max-width:480px){
+  #talk,#review{padding:0 16px}
+  #rec{padding:0 16px;font-size:16px}
+  .line{padding:6px}
+  #company{font-size:18px}
 }
