@@ -3,72 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>聞いた話をいつものAIへ</title>
-<meta name="description" content="説明会で聞いた話を自分のことと一緒にいつものAIに渡せます。">
-<meta property="og:title" content="聞いた話をいつものAIへ">
-<meta property="og:description" content="説明会で聞いた話を自分のことと一緒にいつものAIに渡せます。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap">
+<title>説明会を聞きながらAIに相談</title>
+<meta name="description" content="説明会の話を文字にして、そのままいつものAIに相談できます。">
+<meta property="og:title" content="説明会を聞きながらAIに相談">
+<meta property="og:description" content="説明会の話を文字にして、そのままいつものAIに相談できます。">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header class="cover">
-  <div class="title">
-    <h1><span>聞いた話を</span><span>いつものAIへ</span></h1>
-    <p>説明会で聞いた話を自分のことと一緒にAIに渡せます。</p>
-  </div>
-  <div class="nameplate">
-    <label for="company">会社名</label>
-    <input id="company" placeholder="〇〇株式会社" autocomplete="off">
-  </div>
-  <button id="rec" type="button" class="rec" aria-pressed="false">聞きはじめる</button>
-</header>
+<body data-view="start">
 
-<main>
-  <section class="note" aria-label="聞いた話">
-    <p id="status" role="status">録音や記録をしてよい場でだけ使ってください。</p>
-    <textarea id="text" aria-label="聞いた話の文字" spellcheck="false" placeholder="聞いた話がここに書かれていきます。
-直したり、貼り付けたりもできます。"></textarea>
-    <p id="interim" aria-hidden="true"></p>
-    <div class="tools">
-      <button id="new" type="button">次の会社のノートへ</button>
-      <button id="md" type="button">.mdで保存</button>
-    </div>
-  </section>
-
-  <div class="side">
-  <section class="hand" aria-labelledby="h-ask">
-    <h2 id="h-ask">AIに聞く</h2>
-    <div id="chips" class="chips"></div>
-    <textarea id="question" rows="2" aria-label="聞きたいこと"></textarea>
-    <fieldset id="range" class="ais"><legend>いまの話の範囲</legend>
-      <label><input type="radio" name="range" value="all">全部</label>
-      <label><input type="radio" name="range" value="5">直近5分だけ</label>
-    </fieldset>
-    <fieldset id="ais" class="ais"><legend>渡す相手</legend></fieldset>
-    <button id="give" type="button" class="give">コピーして開く</button>
-    <button id="share" type="button" class="share" hidden>共有でアプリに渡す</button>
-    <p id="result" role="status"></p>
-    <details><summary>渡す中身を見る（<span id="count">0</span>文字）</summary><pre id="preview"></pre></details>
-  </section>
-
-  <section class="me" aria-labelledby="h-me">
-    <h2 id="h-me">自分のこと</h2>
-    <p>ESや就活の軸を入れておくと毎回一緒に渡ります。</p>
-    <textarea id="profile" rows="6" aria-label="自分のこと" placeholder="例：Webアプリを作るのが好き。若いうちから任せてもらえる会社を探している。"></textarea>
-    <label class="file">ファイルから足す（.md / .txt）<input id="file" type="file" accept=".md,.txt,text/plain,text/markdown" multiple></label>
-  </section>
-
-  <section class="past" aria-labelledby="h-past">
-    <h2 id="h-past">前のノート</h2>
-    <p>印を付けた会社の話も一緒に渡ります。</p>
-    <ul id="past"></ul>
-  </section>
-  </div>
+<main id="start">
+  <h1>説明会を聞きながら<br>AIに相談できます</h1>
+  <figure>
+    <figcaption>たとえば</figcaption>
+    <p class="heard"><small>会社の人の話が文字になる</small>「うちは1年目から企画に入ってもらいます」</p>
+    <p class="asked"><small>ボタンを押す</small>何を質問する？</p>
+    <p class="answer"><small>いつものAIが答える</small>作るのが好きなら「1年目の人が企画から作った物はありますか」と聞くのがよさそうです。</p>
+  </figure>
+  <button id="begin" type="button" class="big">聞きはじめる</button>
+  <p class="sub"><button id="paste" type="button" class="link">文字を貼り付けて試す</button><button id="openPast" type="button" class="link" hidden>前に聞いた会社</button></p>
+  <p class="notice">録音や記録をしてよい場でだけ使ってください。文字はこのブラウザの中だけに残ります。文字にするときの音声はブラウザの提供元（ChromeならGoogle）に送られることがあります。</p>
 </main>
 
-<footer>文字と「自分のこと」は、このブラウザの中だけに保存されます。文字にするときの音声は、ブラウザの提供元（ChromeならGoogle）に送られることがあります。</footer>
+<main id="talk">
+  <header>
+    <input id="company" aria-label="会社名" placeholder="会社名を入れる" autocomplete="off">
+    <button id="rec" type="button" aria-pressed="false">続きを聞く</button>
+    <button id="menu" type="button">会社一覧</button>
+  </header>
+  <p id="status" role="status"></p>
+  <textarea id="text" aria-label="聞いた話の文字" spellcheck="false" placeholder="話し声がするとここに文字が出ます"></textarea>
+  <p id="interim" aria-hidden="true"></p>
+
+  <section class="ask" aria-labelledby="h-ask">
+    <div class="askhead">
+      <h2 id="h-ask">AIに聞く</h2>
+      <label>相手 <select id="ai"></select></label>
+      <label>話の範囲 <select id="range"><option value="all">全部</option><option value="5">直近5分</option></select></label>
+    </div>
+    <div id="questions" class="questions"></div>
+    <form id="free"><input id="question" aria-label="自分で書いて聞く" placeholder="自分で書いて聞く" autocomplete="off"><button>AIに聞く</button></form>
+    <p class="with">一緒に渡す物：
+      <button id="openMe" type="button" class="link">自分のこと</button>
+      <button id="openPast2" type="button" class="link">前の会社</button>
+      <button id="openPreview" type="button" class="link">渡す文を見る</button></p>
+  </section>
+</main>
+
+<dialog id="dMe" aria-labelledby="tMe">
+  <h2 id="tMe">自分のこと</h2>
+  <p>書いておくとAIが自分に合わせて答えます。1行でも大丈夫です。</p>
+  <textarea id="profile" rows="8" aria-label="自分のこと" placeholder="例：Webアプリを作るのが好き。若いうちから任せてもらえる会社を探している。"></textarea>
+  <label class="file">ESやメモのファイルから足す（.md / .txt）<input id="file" type="file" accept=".md,.txt,text/plain,text/markdown" multiple></label>
+  <form method="dialog"><button class="big">閉じる</button></form>
+</dialog>
+
+<dialog id="dPast" aria-labelledby="tPast">
+  <h2 id="tPast">会社一覧</h2>
+  <p>印を付けた会社の話は、今の話と一緒にAIに渡ります。</p>
+  <ul id="past"></ul>
+  <p><button id="new" type="button" class="line">新しい会社を始める</button> <button id="md" type="button" class="line">今の話を.mdで保存</button></p>
+  <form method="dialog"><button class="big">閉じる</button></form>
+</dialog>
+
+<dialog id="dDone" aria-labelledby="result">
+  <h2 id="result"></h2>
+  <p id="how"></p>
+  <details id="previewBox"><summary>渡す文（<span id="count">0</span>文字）</summary><pre id="preview" tabindex="0"></pre></details>
+  <p><a id="again" class="line" target="_blank" rel="noopener"></a> <button id="share" type="button" class="line" hidden>共有でアプリに渡す</button></p>
+  <form method="dialog"><button class="big">戻る</button></form>
+</dialog>
+
 <script src="app.js"></script>
 </body>
 </html>
