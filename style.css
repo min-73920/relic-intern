@@ -7,7 +7,8 @@ input,textarea,button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #f0a500;outline-offset:2px}
 
 .cover{background:var(--cover);color:#fff;display:grid;grid-template-columns:1fr minmax(240px,340px) auto;gap:16px 24px;align-items:end;padding:28px max(20px,calc((100vw - 1140px)/2)) 24px}
-h1{font:600 clamp(32px,4.6vw,54px)/1.15 "Klee One","BIZ UDPGothic",sans-serif;margin:0;white-space:nowrap}
+h1{font:600 clamp(32px,3.6vw,44px)/1.15 "Klee One","BIZ UDPGothic",sans-serif;margin:0}
+h1 span{display:inline-block}
 .title p{margin:8px 0 0}
 .nameplate{background:var(--paper);color:var(--ink);padding:8px 14px 10px}
 .nameplate label{font-size:13px;color:var(--sub);display:block}
