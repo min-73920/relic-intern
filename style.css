@@ -12,7 +12,6 @@ h2{font-size:20px;margin-bottom:8px}
 .link{background:none;border:0;padding:8px 4px;min-height:44px;color:var(--blue);text-decoration:underline;text-underline-offset:4px}
 .line{background:none;border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:6px 14px;white-space:nowrap}
 .sub{margin:6px 0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px}
-.notice{color:var(--sub);font-size:13px;margin:8px 0 0}
 
 #talk,#review{display:none}
 [data-view=talk] #talk,[data-view=review] #review{display:flex}
@@ -37,9 +36,22 @@ header{display:flex;gap:12px;align-items:center;padding:12px 16px 8px}
 .sample time{font-size:13px;margin-right:12px}
 .sample .say{background:#fff6cf}
 .sample .memo{background:var(--note);color:var(--ink);font-weight:700;text-align:right}
-#empty .notice{margin-top:14px}
 #talk:has(#empty:not([hidden])) .two{display:none} /* まだ何も無い間は、録音とメモだけ */
-#interim{color:var(--blue)}
+/* 下から積む。一番下の「いまの行」が、残した後と同じ並びになる */
+#scroll{display:flex;flex-direction:column}
+#scroll::before{content:"";margin-top:auto}
+#noteForm{flex:none;margin:0;padding:6px 16px 12px;display:grid;gap:8px}
+#nowRow{display:grid;gap:8px;border-top:1px solid var(--rule);padding-top:10px}
+#interim{color:var(--blue);max-width:none;padding:6px 12px 6px 8px}
+#interim span{max-height:5.1em;overflow:auto;overflow-wrap:anywhere}
+#interim.idle{color:var(--sub)}
+/* 書く所だけ白い箱にして、残したメモ（黄色）と見分ける */
+#nowRow .write{gap:0;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:5px;box-shadow:0 3px 12px rgb(15 30 50/.18)}
+#nowRow .write:focus-within{border-color:var(--blue)}
+#nowRow .write input{border:0;background:none;padding:0 10px;min-height:52px;outline:0}
+#nowRow .write input::placeholder{color:var(--sub);opacity:1}
+#nowRow .write button{min-height:52px;border-radius:9px}
+#noteTime{padding:4px 8px;margin-left:5px;border-radius:7px;background:var(--note);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .reply{display:block;width:fit-content;margin-left:auto;border:0;background:none;color:var(--blue);font-size:13px;min-height:28px;padding:0 8px;border-radius:6px}
 #flow .ln{position:relative;border-radius:10px}
 #flow .ln .reply{position:absolute;right:2px;top:4px;background:#fff;border:1px solid var(--rule)}
@@ -58,7 +70,6 @@ header{display:flex;gap:12px;align-items:center;padding:12px 16px 8px}
 .write{display:flex;gap:8px}
 .write input{flex:1;min-width:0;min-height:60px;border:2px solid var(--ink);border-radius:12px;padding:0 14px;font-size:19px;background:#fff}
 .write button{min-height:60px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;padding:0 20px;white-space:nowrap}
-#noteForm .write input{background:#fffbe6}
 
 #review h1{font-size:20px;min-width:0;overflow-wrap:anywhere}
 #review section{margin-bottom:26px}
@@ -93,7 +104,10 @@ li small{display:block;color:var(--sub)}
   .sample .memo{text-align:left}
   #flow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:0}
   #flow .ln{grid-column:1;max-width:none}
-  #flow .ln,#interim{padding:9px 12px 9px 8px}
+  #flow .ln{padding:9px 12px 9px 8px}
+  #nowRow{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
+  #interim{align-items:center}
+  #queue{margin-left:54.5%;padding-left:16px}
   #flow .nt{grid-column:2}
   #flow .ln:has(+ .nt){width:auto;margin:6px 0;border-radius:10px 0 0 10px}
   #flow .ln + .nt{margin:6px 0;text-align:left;border-radius:0 10px 10px 0;align-self:stretch;display:flex;align-items:center}

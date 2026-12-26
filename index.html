@@ -25,13 +25,16 @@
       <div class="sample" role="img" aria-label="見本：13:05の話「1年目から企画に入ってもらいます」に、メモ「いいかも」が付いている">
         <p class="say"><time>13:05</time>1年目から企画に入ってもらいます</p><p class="memo">いいかも</p>
       </div>
-      <p class="notice">録音してよい場で使ってください。音声は文字にするためにGoogleなどへ送られます。このアプリには残りません。</p>
     </div>
-    <div id="flow"></div><p id="interim" class="ln" aria-hidden="true" hidden><time></time><span></span></p></div>
-  <form id="noteForm" class="bar">
+    <div id="flow"></div>
+  </div>
+  <form id="noteForm">
     <div id="queue" aria-label="文字起こしを待っているメモ"></div>
     <p id="replying" hidden><span></span><button id="noReply" type="button" class="link">やめる</button></p>
-    <div class="write"><input id="note" aria-label="自分のメモ" placeholder="メモを書く" autocomplete="off" enterkeyhint="send"><button id="add">残す</button></div>
+    <div id="nowRow">
+      <p id="interim" class="ln idle" aria-hidden="true"><time></time><span></span></p>
+      <div class="write"><time id="noteTime"></time><input id="note" aria-label="自分のメモ" placeholder="ここにメモを書く" autocomplete="off" enterkeyhint="send"><button id="add">残す</button></div>
+    </div>
     <div class="two"><button id="copyNow" type="button" class="line">コピー</button><button id="finish" type="button" class="line">終わって見返す</button></div>
   </form>
 </main>

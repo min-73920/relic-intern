@@ -64,12 +64,13 @@ function flush() { while (waiting.length) { const w = waiting.shift(); clearTime
 function wait(n) {
   const w = { n }; waiting.push(w); drawQueue();
   // 誰も話していない時は、待っても文字は来ない
-  const check = () => { if ($('interim').hidden) { waiting.splice(waiting.indexOf(w), 1); drawQueue(); land(n); } else w.timer = setTimeout(check, 1000); };
+  const check = () => { if (!speaking) { waiting.splice(waiting.indexOf(w), 1); drawQueue(); land(n); } else w.timer = setTimeout(check, 1000); };
   w.timer = setTimeout(check, 4000);
 }
 let replyTo = null;
 function setReply(l) {
-  replyTo = l; $('replying').hidden = !l; $('note').placeholder = l ? 'この話へのメモを書く' : 'メモを書く';
+  replyTo = l; $('replying').hidden = !l; $('note').placeholder = l ? 'この話へのメモを書く' : 'ここにメモを書く';
+  tick();
   $('replying').firstElementChild.textContent = l ? `「${l.s}」へのメモ` : '';
 }
 $('noReply').onclick = () => { setReply(null); $('note').focus(); };
@@ -77,13 +78,18 @@ function flowLine(l) {
   const p = lineEl(l), b = el('button', 'reply', 'ここにメモ'); b.type = 'button';
   b.onclick = () => { setReply(l); $('note').focus(); }; p.append(b); return p;
 }
+let speaking = false; // いま話の途中か
 function showInterim(s, at) {
-  const p = $('interim'), box = $('scroll'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
-  p.hidden = !s; if (s) $('empty').hidden = true; p.firstElementChild.textContent = s ? clock(at) : ''; p.lastElementChild.textContent = s;
-  if (bottom) box.scrollTop = box.scrollHeight;
+  const p = $('interim'); speaking = !!s;
+  p.classList.toggle('idle', !s); p.firstElementChild.textContent = s ? clock(at) : '';
+  p.lastElementChild.textContent = s || (wanted ? '次の話を待っています' : '会社の話がここに出ます');
+  p.lastElementChild.scrollTop = 1e6;
 }
 let typedAt = 0; // 書き始めた時刻。書き終わる頃には話が次に進んでいるため
-$('note').oninput = e => { if (!e.target.value) typedAt = 0; else typedAt ||= Date.now(); };
+$('note').oninput = e => { if (!e.target.value) typedAt = 0; else typedAt ||= Date.now(); tick(); };
+// メモが入る時刻。書き始めたら、その時刻で止める
+function tick() { $('noteTime').textContent = clock(replyTo ? replyTo.at : typedAt || Date.now()); }
+setInterval(tick, 1000);
 $('noteForm').onsubmit = e => {
   e.preventDefault(); const s = $('note').value.trim(), t = now();
   if (!s && !t.lines.length && !wanted) return say('録音開始を押すと、書いたメモの横に話が残ります。');
@@ -91,7 +97,7 @@ $('noteForm').onsubmit = e => {
   t.notes.push(n); t.notes.sort((a, b) => a.at - b.at); save();
   if (replyTo) { n.to = replyTo.at; save(); land(n); setReply(null); }
   else if (wanted) wait(n); else land(n);
-  $('note').value = ''; $('note').focus();
+  $('note').value = ''; $('note').focus(); tick();
   if (!wanted) say('メモは残しましたが、いまは録音していません。');
 };
 
@@ -280,8 +286,9 @@ function startListening() {
   if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return say('このブラウザは文字起こしに対応していません。PCかAndroidのChromeで開いてください。');
   wanted = true; fails = 0;
   $('rec').classList.add('on'); $('rec').textContent = '録音停止';
-  heard(); watch = setInterval(quiet, 2000);
+  heard(); showInterim(''); watch = setInterval(quiet, 2000);
   listen(state.current); keepAwake();
+  if (matchMedia('(hover:hover)').matches) $('note').focus(); // スマホではキーボードで画面が隠れるので入れない
 }
 $('usePc').onclick = async () => {
   const id = state.current; let track;
@@ -296,4 +303,4 @@ $('rec').onclick = () => wanted ? stop() : startListening();
 document.addEventListener('visibilitychange', () => { if (wanted && !document.hidden) keepAwake(); });
 
 if (now().date !== new Date().toLocaleDateString('ja-JP')) fresh(); // 日をまたいだら新しく始める
-render();
+render(); showInterim('');
