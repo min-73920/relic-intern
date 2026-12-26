@@ -166,7 +166,7 @@ const headText = (t, body) => `# 説明会${t.company.trim() ? '：' + t.company
 
 説明会で話されたことの文字起こしに、聞いていた私のメモを挟んだものです。
 - 時刻で始まる行は、その時刻に話されたことです。自動の文字起こしなので、聞き間違いがあります。
-- 「→ 私のメモ」の行は、私が聞きながら気になって書いたことです。すぐ上の行の話に対するメモです。${body}`;
+- 「→ 私のメモ」の行は、私が聞きながら気になって書いたことです。かっこの中は書き始めた時刻で、すぐ上の行の話に対するメモです（まだ文字になっていないと書いてある物は別です）。${body}`;
 const lineText = l => `${clock(l.at)} ${l.s}`;
 const memoLine = n => `→ 私のメモ（${clock(n.at)}）：${n.s || MARK}`;
 // 見返しで付け直した位置も効くように、時刻ではなく画面で付いている行の下に入れる
@@ -175,11 +175,16 @@ const withNotes = (t, lines, notes) => [
   ...lines.flatMap(l => [lineText(l), ...notes.filter(n => !isWaiting(n) && around(t, n).hit === l).map(memoLine)]),
   ...notes.filter(isWaiting).map(n => `${memoLine(n)}（この時の話は、まだ文字になっていません）`),
 ].join('\n');
+function nearNotes(t) { // 近いメモどうしで同じ話が2回出ないように、行をまとめてから並べる
+  const keep = new Set(t.notes.flatMap(n => around(t, n).near)), parts = [];
+  t.lines.forEach((l, i) => { if (!keep.has(l)) return; if (i && keep.has(t.lines[i - 1])) parts.at(-1).push(l); else parts.push([l]); });
+  return parts.map((ls, i) => withNotes(t, ls, t.notes.filter(n => isWaiting(n) ? i === parts.length - 1 : ls.includes(around(t, n).hit)))).join('\n\n（間の話は省いています）\n\n');
+}
 const memoText = t => headText(t, `
 
 ## メモと、その前後の話
 
-${t.lines.length ? t.notes.map(n => withNotes(t, around(t, n).near, [n])).join('\n\n') : t.notes.map(memoLine).join('\n')}`);
+${t.lines.length ? nearNotes(t) : t.notes.map(memoLine).join('\n')}`);
 const allText = t => headText(t, `
 
 ## 話とメモの全部
