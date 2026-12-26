@@ -29,12 +29,16 @@ header{display:flex;gap:12px;align-items:center;padding:12px 16px 8px}
 .ln{margin:0;padding:5px 0;max-width:86%;display:grid;grid-template-columns:3.1em 1fr;gap:6px}
 .ln time{font-size:13px;color:var(--sub);padding-top:4px}
 .nt{margin:6px 0 10px auto;width:fit-content;max-width:78%;background:var(--note);border-radius:14px 14px 3px 14px;padding:8px 16px;font-weight:700;font-size:18px;overflow-wrap:anywhere}
-#empty{display:grid;gap:6px;padding-top:10px;color:var(--sub)}
+#empty{color:var(--sub);padding-top:6px}
 #empty p{margin:0}
+#empty .tip{color:var(--ink);margin-bottom:10px}
+.sample{opacity:.7;border-radius:10px;overflow:hidden}
+.sample p{padding:10px 14px}
+.sample time{font-size:13px;margin-right:12px}
+.sample .say{background:#fff6cf}
+.sample .memo{background:var(--note);color:var(--ink);font-weight:700;text-align:right}
+#empty .notice{margin-top:14px}
 #talk:has(#empty:not([hidden])) .two{display:none} /* まだ何も無い間は、録音とメモだけ */
-#empty .say,#empty .memo{border:2px dashed var(--rule);border-radius:10px;padding:12px 14px}
-#empty .memo{border-color:#e6cf6a;background:#fffbe6;margin-left:22%}
-#empty .notice{margin-top:10px}
 #interim{color:var(--blue)}
 .reply{display:block;width:fit-content;margin-left:auto;border:0;background:none;color:var(--blue);font-size:13px;min-height:28px;padding:0 8px;border-radius:6px}
 #flow .ln{position:relative;border-radius:10px}
@@ -85,9 +89,8 @@ li small{display:block;color:var(--sub)}
 /* PCでは、話の横に自分のメモを並べる */
 @media (min-width:760px){
   #talk,#review{max-width:1040px}
-  #empty{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
-  #empty .memo{margin-left:0}
-  #empty .notice{grid-column:1/-1}
+  .sample{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  .sample .memo{text-align:left}
   #flow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:0}
   #flow .ln{grid-column:1;max-width:none}
   #flow .ln,#interim{padding:9px 12px 9px 8px}
