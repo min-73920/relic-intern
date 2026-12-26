@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>メモいらなくね（仮）</title>
+<meta name="description" content="説明会で聞いた話を、自分のことと一緒に、いつものAIに渡せます。">
+<meta property="og:title" content="メモいらなくね（仮）">
+<meta property="og:description" content="説明会で聞いた話を、自分のことと一緒に、いつものAIに渡せます。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="cover">
+  <div class="title">
+    <h1>メモいらなくね</h1>
+    <p>説明会は聞くだけ。聞いた話を、自分のことと一緒に、いつものAIへ。</p>
+  </div>
+  <div class="nameplate">
+    <label for="company">会社名</label>
+    <input id="company" placeholder="〇〇株式会社" autocomplete="off">
+  </div>
+  <button id="rec" type="button" class="rec" aria-pressed="false">聞きはじめる</button>
+</header>
+
+<main>
+  <section class="note" aria-label="聞いた話">
+    <p id="status" role="status">録音や記録をしてよい場でだけ使ってください。</p>
+    <textarea id="text" aria-label="聞いた話の文字" spellcheck="false" placeholder="ここに、聞いた話が勝手に書かれていきます。
+直したり、貼り付けたりもできます。"></textarea>
+    <p id="interim" aria-hidden="true"></p>
+    <div class="tools">
+      <button id="new" type="button">次の会社のノートへ</button>
+      <button id="md" type="button">.mdで保存</button>
+    </div>
+  </section>
+
+  <div class="side">
+  <section class="hand" aria-labelledby="h-ask">
+    <h2 id="h-ask">AIに聞く</h2>
+    <div id="chips" class="chips"></div>
+    <textarea id="question" rows="2" aria-label="聞きたいこと"></textarea>
+    <fieldset id="range" class="ais"><legend>いまの話の範囲</legend>
+      <label><input type="radio" name="range" value="all">全部</label>
+      <label><input type="radio" name="range" value="5">直近5分だけ</label>
+    </fieldset>
+    <fieldset id="ais" class="ais"><legend>渡す相手</legend></fieldset>
+    <button id="give" type="button" class="give">コピーして開く</button>
+    <button id="share" type="button" class="share" hidden>共有でアプリに渡す</button>
+    <p id="result" role="status"></p>
+    <details><summary>渡す中身を見る（<span id="count">0</span>文字）</summary><pre id="preview"></pre></details>
+  </section>
+
+  <section class="me" aria-labelledby="h-me">
+    <h2 id="h-me">自分のこと</h2>
+    <p>ESや就活の軸を入れておくと、毎回一緒に渡ります。</p>
+    <textarea id="profile" rows="6" aria-label="自分のこと" placeholder="例：Webアプリを作るのが好き。若いうちから任せてもらえる会社を探している。"></textarea>
+    <label class="file">ファイルから足す（.md / .txt）<input id="file" type="file" accept=".md,.txt,text/plain,text/markdown" multiple></label>
+  </section>
+
+  <section class="past" aria-labelledby="h-past">
+    <h2 id="h-past">前のノート</h2>
+    <p>印を付けた会社の話も一緒に渡ります。</p>
+    <ul id="past"></ul>
+  </section>
+  </div>
+</main>
+
+<footer>文字と「自分のこと」は、このブラウザの中だけに保存されます。文字にするときの音声は、ブラウザの提供元（ChromeならGoogle）に送られることがあります。</footer>
+<script src="app.js"></script>
+</body>
+</html>
