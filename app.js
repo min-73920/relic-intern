@@ -69,12 +69,12 @@ function wait(n) {
 }
 let replyTo = null;
 function setReply(l) {
-  replyTo = l; $('replying').hidden = !l; $('note').placeholder = l ? '返信を書く' : 'メモを書く';
-  $('replying').firstElementChild.textContent = l ? `「${l.s}」に返信` : '';
+  replyTo = l; $('replying').hidden = !l; $('note').placeholder = l ? 'この話へのメモを書く' : 'メモを書く';
+  $('replying').firstElementChild.textContent = l ? `「${l.s}」へのメモ` : '';
 }
 $('noReply').onclick = () => { setReply(null); $('note').focus(); };
 function flowLine(l) {
-  const p = lineEl(l), b = el('button', 'reply', '返信'); b.type = 'button';
+  const p = lineEl(l), b = el('button', 'reply', 'ここにメモ'); b.type = 'button';
   b.onclick = () => { setReply(l); $('note').focus(); }; p.append(b); return p;
 }
 function showInterim(s, at) {
@@ -227,7 +227,7 @@ function quiet() {
   $('status').classList.add('warn'); say('40秒以上、話が届いていません。');
 }
 const online = () => canPc && document.querySelector('[name=source]:checked').value === 'pc';
-const hint = () => say(online() ? 'イヤホンのままで使えます。次の窓で画面全体と音声の共有を選んでください。相手には映りません。' : '録音開始を押すと話が文字になります。');
+const hint = () => say(online() ? '押すと窓が出るので、説明会の画面を選んでください。相手には映りません。' : '録音開始を押すと話が文字になります。');
 $('source').onchange = hint;
 async function pickSound() {
   const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { suppressLocalAudioPlayback: false }, systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude' });
