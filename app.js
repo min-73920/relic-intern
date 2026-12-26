@@ -191,7 +191,7 @@ function renderPast() {
 }
 for (const id of ['openPast', 'menu']) $(id).onclick = () => { renderPast(); $('dPast').showModal(); };
 $('company').oninput = e => { now().company = e.target.value; save(); };
-function start() { fresh(); render(); show('talk'); hint(); }
+function start() { fresh(); render(); show('talk'); say('録音開始を押すと話が文字になります。'); }
 $('begin').onclick = start;
 $('new').onclick = () => { stop(); start(); $('dPast').close(); };
 
@@ -213,22 +213,22 @@ $('pasteForm').onsubmit = e => {
 /* ---- 文字起こし ---- */
 let rec = null, wanted = false, fails = 0, wake = null;
 let sound = null; // オンラインの時に文字にする、PCで鳴っている音。nullならマイク
-// 音を直接渡せるのは新しいPC版Chromeだけ。古い物は黙ってマイクに切り替わるので、選択肢ごと出さない
+// 音を直接渡せるのは新しいPC版Chromeだけ。古い物は黙ってマイクに切り替わるので、ボタンを出さない
 const canPc = !!navigator.mediaDevices?.getDisplayMedia && !/Android|iPhone|iPad/i.test(navigator.userAgent) && 'processLocally' in (window.SpeechRecognition || window.webkitSpeechRecognition || Object).prototype;
-$('source').hidden = !canPc;
 // 音が来ていないのに録音中と見せ続けないよう、最後に文字が届いてからの時間を見る
 let lastHeard = 0, watch = 0;
 function heard() {
-  lastHeard = Date.now(); $('status').classList.remove('warn');
+  lastHeard = Date.now(); $('status').classList.remove('warn'); $('usePc').hidden = true;
   if (wanted) say(sound ? '録音中です。説明会の音を文字にしています。' : '録音中です。');
 }
+// 録音はいつもマイクで始める。イヤホンだと何も届かないので、10秒文字が来ない時だけ切り替えを出す
+const offerPc = () => { $('usePc').hidden = !canPc || !!sound; };
 function quiet() {
-  if (Date.now() - lastHeard < 40000) return;
-  $('status').classList.add('warn'); say('40秒以上、話が届いていません。');
+  const gap = Date.now() - lastHeard;
+  if (gap > 10000) offerPc();
+  if (gap < 40000) return;
+  $('status').classList.add('warn'); say('40秒以上、話が届いていません。'); offerPc();
 }
-const online = () => canPc && document.querySelector('[name=source]:checked').value === 'pc';
-const hint = () => say(online() ? '押すと窓が出るので、説明会の画面を選んでください。相手には映りません。' : '録音開始を押すと話が文字になります。');
-$('source').onchange = hint;
 async function pickSound() {
   const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { suppressLocalAudioPlayback: false }, systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude' });
   const track = stream.getAudioTracks()[0];
@@ -269,7 +269,7 @@ function stop(message) {
   if (!wanted) return;
   wanted = false; clearInterval(watch); $('status').classList.remove('warn'); const r = rec; rec = null;
   try { r?.stop(); } catch { /* もう止まっている */ }
-  const s = sound; sound = null; s?.stop(); $('source').disabled = false;
+  const s = sound; sound = null; s?.stop(); $('usePc').hidden = true;
   wake?.release().catch(() => {}); wake = null;
   showInterim(''); flush();
   $('rec').classList.remove('on'); $('rec').textContent = '録音開始';
@@ -278,20 +278,22 @@ function stop(message) {
 async function keepAwake() {
   try { const w = await navigator.wakeLock.request('screen'); if (wanted) wake = w; else w.release(); } catch { /* 使えない端末では何もしない */ }
 }
-async function startListening() {
+function startListening() {
   if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return say('このブラウザは文字起こしに対応していません。PCかAndroidのChromeで開いてください。');
-  if (online()) {
-    $('rec').disabled = true; const id = state.current;
-    try { sound = await pickSound(); } catch { return say('画面が選ばれなかったので、録音は始まっていません。'); } finally { $('rec').disabled = false; }
-    if (!sound) return say('音が入っていません。もう一度押して、窓の「音声も共有」をオンにしてください。');
-    if (id !== state.current || document.body.dataset.view !== 'talk') { sound.stop(); sound = null; return; }
-  }
-  $('source').disabled = true;
   wanted = true; fails = 0;
   $('rec').classList.add('on'); $('rec').textContent = '録音停止';
-  heard(); watch = setInterval(quiet, 5000);
+  heard(); watch = setInterval(quiet, 2000);
   listen(state.current); keepAwake();
 }
+$('usePc').onclick = async () => {
+  const id = state.current; let track;
+  $('usePc').disabled = true;
+  try { track = await pickSound(); } catch { return say('画面が選ばれなかったので、マイクのまま録音しています。'); } finally { $('usePc').disabled = false; }
+  if (!track) return say('音が入っていません。もう一度押して、窓の「音声も共有」をオンにしてください。');
+  if (!wanted || id !== state.current) return track.stop();
+  sound = track; const old = rec; rec = null; old?.abort?.();
+  heard(); listen(id);
+};
 $('rec').onclick = () => wanted ? stop() : startListening();
 document.addEventListener('visibilitychange', () => { if (wanted && !document.hidden) keepAwake(); });
 

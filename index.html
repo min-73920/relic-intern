@@ -28,13 +28,9 @@
     <input id="company" aria-label="会社名" placeholder="会社名を入れる" autocomplete="off">
     <button id="menu" type="button" class="line">会社一覧</button>
   </header>
-  <fieldset id="source" hidden>
-    <legend>どこで聞きますか</legend>
-    <label><input type="radio" name="source" value="mic" checked><span>会場で聞く</span></label>
-    <label><input type="radio" name="source" value="pc"><span>オンラインで聞く</span></label>
-  </fieldset>
   <button id="rec" type="button" class="big go">録音開始</button>
   <p id="status" role="status"></p>
+  <button id="usePc" type="button" class="link" hidden>イヤホンで聞いているなら、PCの音を文字にする</button>
   <div id="scroll"><div id="flow"></div><p id="interim" class="ln" aria-hidden="true" hidden><time></time><span></span></p></div>
   <form id="noteForm" class="bar">
     <div id="queue" aria-label="文字起こしを待っているメモ"></div>
