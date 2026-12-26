@@ -106,7 +106,7 @@ $('askForm').onsubmit = e => {
   e.preventDefault(); const q = $('q').value.trim(), t = now();
   if (!q) return $('q').focus();
   const hits = find(t, q);
-  if (!hits.length) return $('answer').replaceChildren(el('p', '', 'その言葉は話の中に見つかりませんでした。別の言い方で試してください。'));
+  if (!hits.length) return $('answer').replaceChildren(el('p', '', 'その言葉では見つかりませんでした。聞き間違いの文字になっていることもあるので、別の言葉でも試してください。'));
   const memo = hits.some(h => t.notes.some(n => around(t, n).near.includes(h.l)));
   $('answer').replaceChildren(el('p', '', memo ? 'こう話していました' : 'メモには書いていませんが、こう話していました'), ...hits.map(h => lineEl(h.l)));
 };
@@ -157,7 +157,7 @@ function renderPast() {
 }
 for (const id of ['openPast', 'menu']) $(id).onclick = () => { renderPast(); $('dPast').showModal(); };
 $('company').oninput = e => { now().company = e.target.value; save(); };
-function start() { fresh(); render(); show('talk'); say('録音開始を押すと話が文字になります。'); }
+function start() { fresh(); render(); show('talk'); say('録音開始を押すと話が文字になります。オンラインの説明会はイヤホンを外してスピーカーで流してください。'); }
 $('begin').onclick = start;
 $('new').onclick = () => { stop(); start(); $('dPast').close(); };
 

@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>説明会はもう書き写さなくていい</title>
-<meta name="description" content="会社の話は録音に任せて気になった所だけ書けば、その時の話が横に残ります。">
+<meta name="description" content="会社の話は自動で文字になります。気になった所だけ書けば、その時の話が横に付きます。">
 <meta property="og:title" content="説明会はもう書き写さなくていい">
-<meta property="og:description" content="会社の話は録音に任せて気になった所だけ書けば、その時の話が横に残ります。">
+<meta property="og:description" content="会社の話は自動で文字になります。気になった所だけ書けば、その時の話が横に付きます。">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="start">
 
 <main id="start">
   <h1>説明会は<br>もう書き写さなくていい</h1>
-  <p class="lead">会社の話は録音に任せて気になった所だけ書けば、その時の話が横に残ります。</p>
+  <p class="lead">会社の話は自動で文字になります。気になった所だけ書けば、その時の話が横に付きます。</p>
   <div class="demo" role="img" aria-label="例：会社の話「1年目から企画に入ってもらいます」の横に、自分のメモ「これいいかも」が並んでいる">
     <p class="ln"><time>13:05</time><span>1年目から企画に入ってもらいます</span></p>
     <p class="nt"><span>これいいかも</span><time>13:05</time></p>
   </div>
   <button id="begin" type="button" class="big blue">はじめる</button>
   <p class="sub"><button id="openPast" type="button" class="link" hidden>前に聞いた会社</button><button id="openPaste" type="button" class="link">文字を貼り付けて試す</button></p>
-  <p class="notice">録音や記録をしてよい場でだけ使ってください。文字とメモはこのブラウザの中だけに残ります。話を文字にするとき、音声がブラウザの提供元（ChromeならGoogle）に送られることがあります。</p>
+  <p class="notice">録音や記録をしてよい場でだけ使ってください。残るのは文字とメモで、このブラウザの中だけに入ります。音声は残りません。話を文字にするとき、音声がブラウザの提供元（ChromeならGoogle）に送られることがあります。</p>
 </main>
 
 <main id="talk">
@@ -43,7 +43,7 @@
     <section aria-labelledby="h-notes"><h2 id="h-notes">自分のメモ</h2><div id="notes"></div></section>
     <section aria-labelledby="h-ask">
       <h2 id="h-ask">書いてない事を探す</h2>
-      <form id="askForm" class="write"><input id="q" aria-label="気になること" placeholder="例：研修は何か月？" autocomplete="off"><button>見る</button></form>
+      <form id="askForm" class="write"><input id="q" aria-label="気になること" placeholder="例：先輩" autocomplete="off"><button>見る</button></form>
       <div id="answer" role="status"></div>
     </section>
   </div>
