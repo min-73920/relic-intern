@@ -19,7 +19,7 @@
     <p class="asked"><small>ボタンを押す</small>何を質問する？</p>
     <p class="answer"><small>いつものAIが答える</small>作るのが好きなら「1年目の人が企画から作った物はありますか」と聞くのがよさそうです。</p>
   </figure>
-  <button id="begin" type="button" class="big go">録音開始</button>
+  <button id="begin" type="button" class="big">はじめる</button>
   <p class="sub"><button id="paste" type="button" class="link">文字を貼り付けて試す</button><button id="openPast" type="button" class="link" hidden>前に聞いた会社</button></p>
   <p class="notice">録音や記録をしてよい場でだけ使ってください。文字はこのブラウザの中だけに残ります。文字にするときの音声はブラウザの提供元（ChromeならGoogle）に送られることがあります。</p>
 </main>
@@ -37,16 +37,17 @@
   <section class="ask" aria-labelledby="h-ask">
     <div class="askhead">
       <h2 id="h-ask">AIに聞く</h2>
-      <label>相手 <select id="ai"></select></label>
+      <label>答える所 <select id="ai"></select></label>
       <label>話の範囲 <select id="range"><option value="all">全部</option><option value="5">直近5分</option></select></label>
     </div>
-    <p class="how">押すと話と質問がコピーされてAIが開きます。貼り付けて送ってください。</p>
+    <p class="how"><span id="howto"></span> <button id="editKey" type="button" class="link" hidden>キーを直す</button></p>
     <div id="questions" class="questions"></div>
     <form id="free"><input id="question" aria-label="自分で書いて聞く" placeholder="自分で書いて聞く" autocomplete="off"><button>AIに聞く</button></form>
-    <p class="with">一緒に渡す物：
-      <button id="openMe" type="button" class="link">自分のこと</button>
-      <button id="openPast2" type="button" class="link">前の会社</button>
-      <button id="openPreview" type="button" class="link">渡す文を見る</button></p>
+    <div class="with">
+      <p>一緒に使う話</p>
+      <div class="sw"><label><input id="useMe" type="checkbox" role="switch"><span>自分のこと</span></label><button id="openMe" type="button" class="link">書く</button></div>
+      <div class="sw"><label><input id="usePast" type="checkbox" role="switch"><span id="pastLabel">前に聞いた会社</span></label><button id="openPast2" type="button" class="link">選ぶ</button></div>
+    </div>
   </section>
 </main>
 
@@ -68,10 +69,19 @@
 
 <dialog id="dDone" aria-labelledby="result">
   <h2 id="result"></h2>
+  <div id="answer" hidden></div>
   <p id="how"></p>
   <details id="previewBox"><summary>渡す文（<span id="count">0</span>文字）</summary><pre id="preview" tabindex="0"></pre></details>
   <p><a id="again" class="line" target="_blank" rel="noopener"></a> <button id="share" type="button" class="line" hidden>共有でアプリに渡す</button></p>
   <form method="dialog"><button class="big">戻る</button></form>
+</dialog>
+
+<dialog id="dKey" aria-labelledby="tKey">
+  <h2 id="tKey">この画面でAIに答えてもらう</h2>
+  <p>自分のGeminiのAPIキーを入れると、貼り付けなしでここに答えが出ます。キーは <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Google AI Studio</a> で作れます。</p>
+  <p class="how">キーはこのブラウザの中だけに残り、Googleにだけ送られます。無料枠では、送った文がGoogleの製品の改善に使われます。共用のPCでは入れないでください。</p>
+  <form id="keyForm"><input id="key" type="password" aria-label="GeminiのAPIキー" autocomplete="off" placeholder="APIキー"><button class="big">このキーを使う</button></form>
+  <p><button id="keyDel" type="button" class="line">キーを消す</button> <button id="keyNo" type="button" class="line">使わずに戻る</button></p>
 </dialog>
 
 <script src="app.js"></script>

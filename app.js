@@ -7,6 +7,8 @@ const QUESTIONS = [
   { label: '私に合いそう？', ask: 'この会社の私に合いそうな所と合わなそうな所を教えて。', needs: 'me' },
   { label: '前の会社とどう違う？', ask: '前に聞いた会社とどこが違うか教えて。', needs: 'past' },
 ];
+const HERE = 'この画面';
+const KEY_GEMINI = 'relic-intern-gemini-key';
 const AIS = { Gemini: 'https://gemini.google.com/app', Claude: 'https://claude.ai/new', ChatGPT: 'https://chatgpt.com/' };
 
 const newTalk = () => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), company: '', text: '', date: new Date().toLocaleDateString('ja-JP'), use: true });
@@ -21,9 +23,13 @@ function load() {
 const state = load();
 const talk = id => state.talks.find(t => t.id === id);
 if (!talk(state.current)) state.current = state.talks[0].id;
-if (!AIS[state.ai]) state.ai = 'Gemini';
+const getKey = () => { try { return localStorage.getItem(KEY_GEMINI) || ''; } catch { return ''; } };
+if (!AIS[state.ai] && !(state.ai === HERE && getKey())) state.ai = 'Gemini';
+state.useMe ??= true; state.usePast ??= true;
 const say = s => { $('status').textContent = s; };
 const pastTalks = () => state.talks.filter(t => t.id !== state.current && t.text.trim());
+const usedPast = () => state.usePast ? pastTalks().filter(t => t.use) : [];
+const usedMe = () => state.useMe ? state.profile.trim() : '';
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -43,13 +49,13 @@ function lastFive(text) {
 }
 function buildPrompt(ask) {
   const now = talk(state.current), five = state.range === '5';
-  const past = pastTalks().filter(t => t.use);
+  const past = usedPast();
   const parts = [
     '私は就活生です。下の「聞いた話」は会社の説明を文字起こししたもので、聞き間違いが混ざっています。意味が通らない所は推測で埋めず、怪しいと言ってください。数字や名前は勝手に直さないでください。一般論ではなく、聞いた話と私のことを根拠に答えてください。',
     '# 聞きたいこと\n' + ask,
     `# いま聞いている話（${now.company || '会社名なし'}・${now.date}${five ? '・直近5分' : ''}）\n` + ((five ? lastFive(now.text) : now.text).trim() || '（まだありません）'),
   ];
-  if (state.profile.trim()) parts.push('# 私のこと\n' + state.profile.trim());
+  if (usedMe()) parts.push('# 私のこと\n' + usedMe());
   if (past.length) parts.push('# 前に聞いた話\n' + past.map(t => `## ${t.company || '会社名なし'}（${t.date}）\n${t.text.trim()}`).join('\n\n'));
   return parts.join('\n\n');
 }
@@ -65,18 +71,65 @@ function done(title, how, prompt, open) {
   given = prompt;
   $('result').textContent = title; $('how').textContent = how;
   $('preview').textContent = prompt; $('count').textContent = prompt.length.toLocaleString();
-  $('previewBox').open = open;
-  $('again').textContent = `${state.ai}を開く`; $('again').href = AIS[state.ai];
+  $('previewBox').open = open; $('answer').hidden = true;
+  $('again').hidden = !AIS[state.ai];
+  if (AIS[state.ai]) { $('again').textContent = `${state.ai}を開く`; $('again').href = AIS[state.ai]; }
   if (!$('dDone').open) $('dDone').showModal();
 }
 async function give(ask) {
   if (!talk(state.current).text.trim()) return say('まだ話が文字になっていません。');
   const prompt = buildPrompt(ask);
+  if (state.ai === HERE) return answerHere(prompt);
   if (!await copy(prompt)) return done('コピーできませんでした', '下の文を選んでコピーし、AIに貼り付けてください。', prompt, true);
   const w = window.open(AIS[state.ai], '_blank');
   if (w) w.opener = null;
   done('コピーしました', `${state.ai}に貼り付けて送ってください。今の話も一緒に入っています。`, prompt, false);
 }
+/* ---- この画面で答える ---- */
+let asking = null;
+async function answerHere(prompt) {
+  asking?.abort(); const ctl = asking = new AbortController();
+  const used = ['今の話', usedMe() && '自分のこと', ...usedPast().map(t => t.company || '会社名なし')].filter(Boolean).join('、');
+  done('考えています', `使った話：${used}`, prompt, false);
+  const timer = setTimeout(() => ctl.abort('timeout'), 60000);
+  let title = '答え', text = '';
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': getKey() },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt + '\n\n# 答え方\n説明会の最中にスマホで読みます。結論から短く、記号や表を使わずに書いてください。前に聞いた話や私のことを使った所は、どの話からか分かるように書いてください。' }] }] }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      title = '答えを出せませんでした';
+      text = res.status === 429 ? '無料で使える回数の上限です。少し待つか「答える所」を変えてください。'
+        : /api key/i.test(data.error?.message || '') || res.status === 401 || res.status === 403 ? (localStorage.removeItem(KEY_GEMINI), state.ai = 'Gemini', save(), render(), 'APIキーが使えなかったので消しました。「答える所」で「この画面」を選ぶと入れ直せます。')
+        : `Geminiがエラーを返しました（${res.status}）。もう一度押してください。`;
+    } else {
+      text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+      if (!text) { title = '答えを出せませんでした'; text = '答えが空でした。質問を変えてもう一度押してください。'; }
+    }
+  } catch {
+    if (asking !== ctl) return; // 次の質問を始めた、または閉じた
+    title = '答えを出せませんでした';
+    text = ctl.signal.reason === 'timeout' ? '1分待っても答えが来ませんでした。もう一度押してください。' : '通信できませんでした。つながりを確かめてもう一度押してください。';
+  } finally { clearTimeout(timer); }
+  if (asking !== ctl) return;
+  asking = null;
+  $('result').textContent = title; $('answer').textContent = text; $('answer').hidden = false;
+}
+$('dDone').onclose = () => { const c = asking; asking = null; c?.abort(); };
+$('keyForm').onsubmit = e => {
+  e.preventDefault(); const k = $('key').value.trim();
+  if (!k) return $('key').focus();
+  try { localStorage.setItem(KEY_GEMINI, k); } catch { return alert('キーを保存できませんでした。'); }
+  $('key').value = ''; state.ai = HERE; save(); render(); $('dKey').close();
+};
+$('keyDel').onclick = () => { localStorage.removeItem(KEY_GEMINI); $('key').value = ''; if (state.ai === HERE) state.ai = 'Gemini'; save(); render(); $('dKey').close(); };
+$('editKey').onclick = () => $('dKey').showModal();
+$('keyNo').onclick = () => $('dKey').close();
+$('dKey').onclose = render;
+
 $('share').hidden = !(navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent));
 $('share').onclick = async () => {
   try { await navigator.share({ text: given }); }
@@ -88,8 +141,8 @@ $('questions').append(...QUESTIONS.map(q => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = q.label;
   b.onclick = () => {
-    if (q.needs === 'me' && !state.profile.trim()) return $('dMe').showModal();
-    if (q.needs === 'past' && !pastTalks().some(t => t.use)) return say(pastTalks().length ? '会社一覧で、比べる会社に印を付けてください。' : '前に聞いた会社がまだありません。2社目から比べられます。');
+    if (q.needs === 'me') { if (!state.profile.trim()) return $('dMe').showModal(); if (!state.useMe) return say('「自分のこと」をオンにしてください。'); }
+    if (q.needs === 'past' && !usedPast().length) return say(!pastTalks().length ? '前に聞いた会社がまだありません。2社目から比べられます。' : !state.usePast ? '「前に聞いた会社」をオンにしてください。' : '「選ぶ」から比べる会社に印を付けてください。');
     give(q.ask);
   };
   return b;
@@ -103,9 +156,17 @@ function render() {
   $('company').value = now.company; $('text').value = now.text; $('profile').value = state.profile;
   $('range').value = state.range === '5' ? '5' : 'all';
   $('openPast').hidden = !state.talks.some(t => t.text.trim());
-  $('openMe').textContent = state.profile.trim() ? '自分のこと（入力済み）' : '自分のこと（まだ）';
-  $('openPast2').textContent = `前の会社（${pastTalks().filter(t => t.use).length}社）`;
+  renderUse();
   renderPast();
+}
+function renderUse() {
+  const me = !!state.profile.trim(), past = pastTalks(), on = past.filter(t => t.use);
+  $('useMe').disabled = !me; $('useMe').checked = me && state.useMe; $('openMe').textContent = me ? '直す' : '書く';
+  $('usePast').disabled = !past.length; $('usePast').checked = !!past.length && state.usePast;
+  $('pastLabel').textContent = past.length ? `前に聞いた会社：${on.map(t => t.company || '会社名なし').join('、') || '選んでいません'}` : '前に聞いた会社（まだありません）';
+  $('ai').value = state.ai;
+  $('editKey').hidden = state.ai !== HERE;
+  $('howto').textContent = state.ai === HERE ? '押すとここに答えが出ます。' : `押すと話と質問がコピーされて${state.ai}が開きます。貼り付けて送ってください。`;
 }
 function renderPast() {
   const list = state.talks.filter(t => t.text.trim() || t.company);
@@ -136,20 +197,24 @@ function renderPast() {
     li.append(label, open, del); return li;
   }));
 }
-for (const name of Object.keys(AIS)) $('ai').append(new Option(name, name, false, name === state.ai));
-$('ai').onchange = e => { state.ai = e.target.value; save(); };
+$('ai').append(new Option('この画面', HERE), ...Object.keys(AIS).map(n => new Option(`${n}を開く`, n)));
+$('ai').onchange = e => {
+  if (e.target.value === HERE && !getKey()) { $('dKey').showModal(); return; }
+  state.ai = e.target.value; save(); render();
+};
+$('useMe').onchange = e => { state.useMe = e.target.checked; save(); };
+$('usePast').onchange = e => { state.usePast = e.target.checked; save(); };
 $('range').onchange = e => { state.range = e.target.value; save(); };
 $('company').oninput = e => { talk(state.current).company = e.target.value; save(); };
 $('text').oninput = e => { talk(state.current).text = e.target.value; save(); };
-$('profile').oninput = e => { state.profile = e.target.value; save(); };
+$('profile').oninput = e => { state.profile = e.target.value; save(); renderUse(); };
 $('file').onchange = async e => {
   for (const f of e.target.files) state.profile += (state.profile.trim() ? '\n\n' : '') + (await f.text()).trim();
-  e.target.value = ''; $('profile').value = state.profile; save();
+  e.target.value = ''; $('profile').value = state.profile; save(); renderUse();
 };
 $('dMe').onclose = render;
 $('openMe').onclick = () => $('dMe').showModal();
 for (const id of ['openPast', 'openPast2', 'menu']) $(id).onclick = () => { render(); $('dPast').showModal(); };
-$('openPreview').onclick = () => done('AIに渡す文', '質問を押すと、この文がコピーされます。', buildPrompt('（押した質問が入ります）'), true);
 function fresh() { // 空の会社があれば使い回す
   if (!talk(state.current).text.trim()) return;
   const t = newTalk(); state.talks.unshift(t); state.current = t.id; save();
@@ -228,7 +293,7 @@ function startListening() {
   listen(state.current); keepAwake();
 }
 $('rec').onclick = () => wanted ? stop() : startListening();
-$('begin').onclick = () => { fresh(); render(); show('talk'); startListening(); };
+$('begin').onclick = () => { fresh(); render(); show('talk'); say('録音開始を押すと文字になります。'); };
 document.addEventListener('visibilitychange', () => { if (wanted && !document.hidden) keepAwake(); });
 
 render();

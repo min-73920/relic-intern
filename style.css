@@ -48,7 +48,19 @@ figure small{display:block;font-size:13px;font-weight:400}
 #free{display:flex;gap:8px;margin-top:8px}
 #free input{flex:1;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff}
 #free button{min-height:48px;border:1px solid var(--blue);border-radius:10px;background:#fff;color:var(--blue);font-weight:700;padding:0 18px}
-.with{margin:4px 0 0;font-size:14px;color:var(--sub)}
+.with{margin-top:8px}
+.with p{margin:0;font-size:14px;color:var(--sub)}
+.sw{display:flex;align-items:center;gap:8px}
+.sw label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.sw span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw input{appearance:none;flex:none;width:48px;height:28px;margin:0;border-radius:14px;background:#8593a3;position:relative;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked{background:var(--green)}
+.sw input:checked::after{transform:translateX(20px)}
+.sw input:disabled{opacity:.45;cursor:default}
+#answer{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:18px;line-height:1.8}
+#key{width:100%;min-height:48px;border:1px solid var(--line);border-radius:8px;padding:0 12px;margin-bottom:10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 dialog{border:0;border-radius:14px;padding:22px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink)}
 dialog::backdrop{background:rgb(15 30 50/.5)}
