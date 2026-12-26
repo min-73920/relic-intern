@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const KEY = 'memo-iranai-v1';
+const KEY = 'relic-intern-v1';
 const QUESTIONS = [
   'この会社に、私が質問するとよいことを3つ教えて。理由も付けて。',
   '前に聞いた会社と、どこが違う？',
