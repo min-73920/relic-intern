@@ -9,19 +9,7 @@
 <meta property="og:description" content="会社の話は自動で文字になります。メモを書くと、その時の話の横に付きます。">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-view="start">
-
-<main id="start">
-  <h1>説明会は<br>もう書き写さなくていい</h1>
-  <p class="lead">会社の話は自動で文字になります。メモを書くと、その時の話の横に付きます。</p>
-  <div class="demo" role="img" aria-label="例：会社の話「1年目から企画に入ってもらいます」の横に、自分のメモ「これいいかも」が並んでいる">
-    <p class="ln"><time>13:05</time><span>1年目から企画に入ってもらいます</span></p>
-    <p class="nt"><span>これいいかも</span><time>13:05</time></p>
-  </div>
-  <button id="begin" type="button" class="big blue">はじめる</button>
-  <p class="sub"><button id="openPast" type="button" class="link" hidden>前に聞いた会社</button><button id="openPaste" type="button" class="link">文字を貼り付けて試す</button></p>
-  <p class="notice">録音や記録をしてよい場でだけ使ってください。残るのは文字とメモで、このブラウザの中だけに入ります。音声は残りません。話を文字にするとき、音声がブラウザの提供元（ChromeならGoogle）に送られることがあります。</p>
-</main>
+<body data-view="talk">
 
 <main id="talk">
   <header>
@@ -31,7 +19,13 @@
   <button id="rec" type="button" class="big go">録音開始</button>
   <p id="status" role="status"></p>
   <button id="usePc" type="button" class="link" hidden>イヤホンで聞いているなら、PCの音を文字にする</button>
-  <div id="scroll"><div id="flow"></div><p id="interim" class="ln" aria-hidden="true" hidden><time></time><span></span></p></div>
+  <div id="scroll">
+    <div id="empty">
+      <p class="say">会社の話がここに文字で出ます</p>
+      <p class="memo">書いたメモはその横に入ります</p>
+      <p class="notice">録音してよい場で使ってください。音声は文字にするためにGoogleなどへ送られます。このアプリには残りません。</p>
+    </div>
+    <div id="flow"></div><p id="interim" class="ln" aria-hidden="true" hidden><time></time><span></span></p></div>
   <form id="noteForm" class="bar">
     <div id="queue" aria-label="文字起こしを待っているメモ"></div>
     <p id="replying" hidden><span></span><button id="noReply" type="button" class="link">やめる</button></p>
@@ -59,12 +53,12 @@
 
 <dialog id="dPast" aria-labelledby="tPast">
   <h2 id="tPast">会社一覧</h2><ul id="past"></ul>
-  <p><button id="new" type="button" class="line">次の会社を始める</button></p>
+  <p class="two"><button id="new" type="button" class="line">次の会社を始める</button><button id="openPaste" type="button" class="line">文字を貼り付ける</button></p>
   <form method="dialog"><button class="big blue">閉じる</button></form>
 </dialog>
 <dialog id="dPaste" aria-labelledby="tPaste">
-  <h2 id="tPaste">文字を貼り付けて試す</h2>
-  <form id="pasteForm"><textarea id="pasteText" rows="9" aria-label="説明会の話の文字" placeholder="説明会の話の文字を貼り付けてください。"></textarea><button class="big blue">この話で試す</button></form>
+  <h2 id="tPaste">文字を貼り付ける</h2>
+  <form id="pasteForm"><textarea id="pasteText" rows="9" aria-label="説明会の話の文字" placeholder="説明会の話の文字を貼り付けてください。"></textarea><button class="big blue">この話を入れる</button></form>
   <p><button id="pasteNo" type="button" class="line">やめる</button></p>
 </dialog>
 <script src="app.js"></script>

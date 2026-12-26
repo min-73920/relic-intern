@@ -33,7 +33,7 @@ const noteEl = n => { const p = el('p', 'nt'); p.append(el('span', '', n.s || MA
 // 文字は話より遅れて届くが、話され始めた時刻で並べるので、先に書いたメモの上に入る
 function insert(node, at) {
   const box = $('scroll'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
-  node.dataset.at = at;
+  node.dataset.at = at; $('empty').hidden = true;
   let after = $('flow').lastElementChild;
   while (after && +after.dataset.at > at) after = after.previousElementSibling;
   if (after) after.after(node); else $('flow').prepend(node);
@@ -44,7 +44,7 @@ function render() {
   for (const l of t.lines) insert(flowLine(l), l.at);
   for (const n of t.notes) insert(noteEl(n), placeOf(t, n));
   waiting.length = 0; drawQueue(); setReply(null);
-  $('openPast').hidden = !state.talks.some(used);
+  $('empty').hidden = !!used(t);
 }
 function append(id, s, at) {
   s = s.trim(); const t = talk(id);
@@ -79,7 +79,7 @@ function flowLine(l) {
 }
 function showInterim(s, at) {
   const p = $('interim'), box = $('scroll'), bottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
-  p.hidden = !s; p.firstElementChild.textContent = s ? clock(at) : ''; p.lastElementChild.textContent = s;
+  p.hidden = !s; if (s) $('empty').hidden = true; p.firstElementChild.textContent = s ? clock(at) : ''; p.lastElementChild.textContent = s;
   if (bottom) box.scrollTop = box.scrollHeight;
 }
 let typedAt = 0; // 書き始めた時刻。書き終わる頃には話が次に進んでいるため
@@ -189,14 +189,12 @@ function renderPast() {
     li.append(s, open, del); return li;
   }));
 }
-for (const id of ['openPast', 'menu']) $(id).onclick = () => { renderPast(); $('dPast').showModal(); };
+$('menu').onclick = () => { renderPast(); $('dPast').showModal(); };
 $('company').oninput = e => { now().company = e.target.value; save(); };
-function start() { fresh(); render(); show('talk'); say('録音開始を押すと話が文字になります。'); }
-$('begin').onclick = start;
-$('new').onclick = () => { stop(); start(); $('dPast').close(); };
+$('new').onclick = () => { stop(); fresh(); render(); show('talk'); say(''); $('dPast').close(); };
 
 /* ---- 貼り付け ---- */
-$('openPaste').onclick = () => $('dPaste').showModal();
+$('openPaste').onclick = () => { stop(); $('dPast').close(); $('dPaste').showModal(); };
 $('pasteNo').onclick = () => $('dPaste').close();
 $('pasteForm').onsubmit = e => {
   e.preventDefault(); const day = new Date().setHours(0, 0, 0, 0); let last = Date.now() - 3600e3;
@@ -297,4 +295,5 @@ $('usePc').onclick = async () => {
 $('rec').onclick = () => wanted ? stop() : startListening();
 document.addEventListener('visibilitychange', () => { if (wanted && !document.hidden) keepAwake(); });
 
+if (now().date !== new Date().toLocaleDateString('ja-JP')) fresh(); // 日をまたいだら新しく始める
 render();
