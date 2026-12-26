@@ -214,7 +214,7 @@ function stop(message) {
   try { r?.stop(); } catch { /* もう止まっている */ }
   wake?.release().catch(() => {}); wake = null;
   $('interim').textContent = '';
-  $('rec').setAttribute('aria-pressed', 'false'); $('rec').textContent = '続きを聞く';
+  $('rec').classList.remove('on'); $('rec').textContent = '録音開始';
   say(message || '止めました。文字は残っています。');
 }
 async function keepAwake() {
@@ -223,8 +223,8 @@ async function keepAwake() {
 function startListening() {
   if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return say('このブラウザは文字起こしに対応していません。PCかAndroidのChromeで開いてください。');
   wanted = true; fails = 0;
-  $('rec').setAttribute('aria-pressed', 'true'); $('rec').textContent = '止める';
-  say('聞いています。この画面を開いたままにしてください。');
+  $('rec').classList.add('on'); $('rec').textContent = '録音停止';
+  say('録音中です。この画面を開いたままにしてください。');
   listen(state.current); keepAwake();
 }
 $('rec').onclick = () => wanted ? stop() : startListening();

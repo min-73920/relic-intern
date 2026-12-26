@@ -19,7 +19,7 @@
     <p class="asked"><small>ボタンを押す</small>何を質問する？</p>
     <p class="answer"><small>いつものAIが答える</small>作るのが好きなら「1年目の人が企画から作った物はありますか」と聞くのがよさそうです。</p>
   </figure>
-  <button id="begin" type="button" class="big">聞きはじめる</button>
+  <button id="begin" type="button" class="big go">録音開始</button>
   <p class="sub"><button id="paste" type="button" class="link">文字を貼り付けて試す</button><button id="openPast" type="button" class="link" hidden>前に聞いた会社</button></p>
   <p class="notice">録音や記録をしてよい場でだけ使ってください。文字はこのブラウザの中だけに残ります。文字にするときの音声はブラウザの提供元（ChromeならGoogle）に送られることがあります。</p>
 </main>
@@ -27,9 +27,9 @@
 <main id="talk">
   <header>
     <input id="company" aria-label="会社名" placeholder="会社名を入れる" autocomplete="off">
-    <button id="rec" type="button" aria-pressed="false">続きを聞く</button>
     <button id="menu" type="button">会社一覧</button>
   </header>
+  <button id="rec" type="button" class="big go">録音開始</button>
   <p id="status" role="status"></p>
   <textarea id="text" aria-label="聞いた話の文字" spellcheck="false" placeholder="話し声がするとここに文字が出ます"></textarea>
   <p id="interim" aria-hidden="true"></p>
@@ -40,6 +40,7 @@
       <label>相手 <select id="ai"></select></label>
       <label>話の範囲 <select id="range"><option value="all">全部</option><option value="5">直近5分</option></select></label>
     </div>
+    <p class="how">押すと話と質問がコピーされてAIが開きます。貼り付けて送ってください。</p>
     <div id="questions" class="questions"></div>
     <form id="free"><input id="question" aria-label="自分で書いて聞く" placeholder="自分で書いて聞く" autocomplete="off"><button>AIに聞く</button></form>
     <p class="with">一緒に渡す物：

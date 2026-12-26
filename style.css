@@ -1,4 +1,4 @@
-:root{--ink:#17212f;--sub:#566375;--bg:#fff;--soft:#eff4f8;--line:#c8d2dd;--blue:#0f5bb5;--red:#c62b22}
+:root{--ink:#17212f;--sub:#566375;--bg:#fff;--soft:#eff4f8;--line:#c8d2dd;--blue:#0f5bb5;--red:#c62b22;--green:#14793c}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Hiragino Sans","BIZ UDPGothic","Yu Gothic UI",sans-serif}
@@ -29,8 +29,7 @@ figure small{display:block;font-size:13px;font-weight:400}
 #talk header{display:flex;gap:8px;align-items:center;padding:12px 16px 6px}
 #company{flex:1;min-width:0;border:0;border-bottom:1px solid var(--line);padding:6px 2px;font-size:20px;font-weight:700;background:none}
 #talk header button{white-space:nowrap;min-height:46px;border-radius:999px;padding:0 18px;border:1px solid var(--line);background:none}
-#talk header #rec{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
-#talk header #rec[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+#rec{width:auto;margin:8px 16px 6px;flex:none}
 #status{margin:0;padding:0 18px;font-size:14px;color:var(--sub);min-height:1.7em}
 #text{flex:1;min-height:110px;width:100%;border:0;padding:8px 18px;resize:none;background:none;font-size:18px;line-height:1.9}
 #text:focus-visible{outline-offset:-3px}
@@ -43,6 +42,9 @@ figure small{display:block;font-size:13px;font-weight:400}
 .questions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .questions button{min-height:54px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;padding:8px 10px;line-height:1.4}
 .questions button:hover,.big:hover{background:#0b4990}
+.go,.go:hover{background:var(--green)}
+.go.on,.go.on:hover{background:var(--red)}
+.how{margin:0 0 8px;font-size:14px;color:var(--sub)}
 #free{display:flex;gap:8px;margin-top:8px}
 #free input{flex:1;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff}
 #free button{min-height:48px;border:1px solid var(--blue);border-radius:10px;background:#fff;color:var(--blue);font-weight:700;padding:0 18px}
