@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>SwitchBot時刻同期</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f6f8;
+        --surface: #ffffff;
+        --text: #17202a;
+        --muted: #5d6b7a;
+        --border: #d7dee6;
+        --button: #0b6bcb;
+        --button-hover: #095aa9;
+        --button-text: #ffffff;
+        --log-bg: #101820;
+        --log-text: #d7f0d0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #11161c;
+          --surface: #1a212b;
+          --text: #edf2f7;
+          --muted: #a8b4c2;
+          --border: #303b48;
+          --button: #2f8fe8;
+          --button-hover: #4aa3ef;
+          --button-text: #ffffff;
+          --log-bg: #090d12;
+          --log-text: #c9efc0;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding: 24px 16px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      main {
+        width: min(720px, 100%);
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding-top: clamp(8px, 6vh, 56px);
+      }
+      button {
+        width: 100%;
+        min-height: 76px;
+        padding: 20px 24px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--button);
+        color: var(--button-text);
+        font: inherit;
+        font-size: clamp(20px, 5vw, 28px);
+        font-weight: 700;
+        line-height: 1.3;
+        cursor: pointer;
+        box-shadow: 0 8px 24px rgb(11 107 203 / 0.22);
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:hover:not(:disabled) { background: var(--button-hover); }
+      button:focus-visible {
+        outline: 3px solid var(--button);
+        outline-offset: 3px;
+      }
+      button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+      #log {
+        min-height: 280px;
+        margin: 0;
+        padding: 18px;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--log-bg);
+        color: var(--log-text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 15px;
+        line-height: 1.7;
+      }
+      #log:empty::before {
+        content: "ログ";
+        color: var(--muted);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <button id="sync" type="button">SwitchBot CO2センサーを同期</button>
+      <pre id="log" aria-live="polite" aria-label="ログ"></pre>
+    </main>
+    <script>
+      (function () {
+        var button = document.getElementById('sync');
+        var logArea = document.getElementById('log');
+
+        function log(message) {
+          logArea.textContent += message + '\n';
+        }
+
+        function hexToBytes(hex) {
+          var bytes = new Uint8Array(hex.length / 2);
+          for (var i = 0; i < bytes.length; i++) {
+            bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+          }
+          return bytes;
+        }
+
+        function bytesToHex(bytes) {
+          return Array.prototype.map.call(bytes, function (byte) {
+            return byte.toString(16).padStart(2, '0');
+          }).join('');
+        }
+
+        function formatDateTime(bytes) {
+          var year = (bytes[6] << 8) + bytes[7];
+          var month = bytes[8];
+          var day = bytes[9];
+          var hour = bytes[10];
+          var minute = bytes[11];
+          var second = bytes[12];
+          function pad(value) { return String(value).padStart(2, '0'); }
+          return year + '/' + pad(month) + '/' + pad(day) + ' ' +
+            pad(hour) + ':' + pad(minute) + ':' + pad(second);
+        }
+
+        button.addEventListener('click', async function () {
+          button.disabled = true;
+          logArea.textContent = '';
+          var device = null;
+          try {
+            device = await navigator.bluetooth.requestDevice({
+              acceptAllDevices: true,
+              optionalServices: ['cba20d00-224d-11e6-9fb8-0002a5d5c51b']
+            });
+            var server = await device.gatt.connect();
+            var service = await server.getPrimaryService('cba20d00-224d-11e6-9fb8-0002a5d5c51b');
+            var notifyCharacteristic = await service.getCharacteristic('cba20003-224d-11e6-9fb8-0002a5d5c51b');
+            var writeCharacteristic = await service.getCharacteristic('cba20002-224d-11e6-9fb8-0002a5d5c51b');
+
+            var pending = null;
+            notifyCharacteristic.addEventListener('characteristicvaluechanged', function (event) {
+              var value = event.target.value;
+              var bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+              var response = new Uint8Array(bytes);
+              if (pending) {
+                var resolve = pending;
+                pending = null;
+                resolve(response);
+              }
+            });
+            await notifyCharacteristic.startNotifications();
+
+            async function sendCommand(hex) {
+              var responsePromise = new Promise(function (resolve, reject) {
+                var timer = setTimeout(function () {
+                  if (pending === wrappedResolve) pending = null;
+                  reject(new Error('応答タイムアウト'));
+                }, 8000);
+                function wrappedResolve(response) {
+                  clearTimeout(timer);
+                  resolve(response);
+                }
+                pending = wrappedResolve;
+              });
+              await writeCharacteristic.writeValueWithoutResponse(hexToBytes(hex));
+              var response = await responsePromise;
+              log(bytesToHex(response));
+              return response;
+            }
+
+            var before = await sendCommand('570f6901');
+            log('同期前: ' + formatDateTime(before));
+
+            var offsetResponse = await sendCommand('570f690506');
+            var offset = (offsetResponse[2] << 16) | (offsetResponse[3] << 8) | offsetResponse[4];
+            if (offsetResponse[1] & 0x80) offset = -offset;
+            log('オフセット: ' + offset);
+            if (offset !== 0) {
+              await sendCommand('570f68050600000000');
+            }
+
+            var setDateTime = '57000503' + '15' +
+              Math.floor(Date.now() / 1000).toString(16).padStart(16, '0') + '00';
+            await sendCommand(setDateTime);
+
+            var after = await sendCommand('570f6901');
+            log('同期後: ' + formatDateTime(after));
+            log('PC時刻: ' + new Date().toLocaleString('ja-JP'));
+            log('完了');
+          } catch (error) {
+            log('エラー: ' + (error && error.message ? error.message : String(error)));
+          } finally {
+            if (device && device.gatt && device.gatt.connected) {
+              device.gatt.disconnect();
+            }
+            button.disabled = false;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
